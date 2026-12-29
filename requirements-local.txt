@@ -1,0 +1,5 @@
+# Local-only dependencies for PDF ingestion & offline evaluation.
+# Never installed on the Render production server to stay well under 512 MB RAM.
+
+-r requirements.txt
+pymupdf>=1.25.0,<2.0.0

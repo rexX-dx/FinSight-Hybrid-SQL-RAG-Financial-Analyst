@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: finsight-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_ROUTER_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_SQL_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_SYNTH_MODEL
+        value: gemini-4-hydrogen
+      - key: GEMINI_SYNTH_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: WEAVIATE_URL
+        sync: false
+      - key: WEAVIATE_API_KEY
+        sync: false
+      - key: WEAVIATE_COLLECTION_NAME
+        value: FinSightFilings
+      - key: HYBRID_ALPHA
+        value: "0.5"
+      - key: COHERE_API_KEY
+        sync: false
+      - key: COHERE_RERANK_MODEL
+        value: rerank-v3.5
+      - key: PREFETCH_TOP_K
+        value: "20"
+      - key: RERANK_TOP_N
+        value: "5"
+      - key: RERANK_SCORE_THRESHOLD
+        value: "0.25"
+      - key: SQLITE_DB_PATH
+        value: data/financials.db
+      - key: CORS_ORIGINS
+        value: http://localhost:8501
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.streamlit\.app
+      - key: MAX_RETRIES
+        value: "4"
+      - key: RETRY_BASE_DELAY_SECONDS
+        value: "1.5"

@@ -1,0 +1,38 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets & local environment files
+.env
+.env.local
+.env.*.local
+
+# Raw annual report PDFs (indexed locally into Qdrant Cloud; never deployed to Render)
+data/raw_pdfs/*
+!data/raw_pdfs/.gitkeep
+
+# Local intermediate ingestion/eval artifacts
+data/processed/
+eval/results/
+*.log
+
+# Keep the read-only SQLite database tracked in Git for zero-expiry free hosting
+!data/financials.db
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,365 @@
+[
+  {
+    "id": "sql-01",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "What was Apple's total revenue and net income in FY2025?",
+    "expected_sql_values": [416161, 112010],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "In FY2025, Apple reported total revenue of $416,161 million and net income of $112,010 million."
+  },
+  {
+    "id": "sql-02",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "Which company had the highest operating margin in FY2025, and what was that margin?",
+    "expected_sql_values": ["NVDA", 62.42],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA (NVDA) had the highest operating margin in FY2025 at 62.42%."
+  },
+  {
+    "id": "sql-03",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "Compare the FY2025 R&D spend in USD millions across Apple, Microsoft, and NVIDIA.",
+    "expected_sql_values": [34550, 32488, 12914],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "In FY2025, R&D spend was $34,550 million for Apple, $32,488 million for Microsoft, and $12,914 million for NVIDIA."
+  },
+  {
+    "id": "sql-04",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "What was NVIDIA's YoY revenue growth percentage in FY2024 and FY2025?",
+    "expected_sql_values": [125.85, 114.2],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA's YoY revenue growth was 125.85% in FY2024 and 114.20% in FY2025."
+  },
+  {
+    "id": "sql-05",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "In which fiscal year did Apple experience negative YoY revenue growth, and what was the percentage?",
+    "expected_sql_values": [2023, -2.8],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "Apple experienced negative YoY revenue growth of -2.80% in FY2023."
+  },
+  {
+    "id": "sql-06",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "List Microsoft's revenue, operating income, and net income for FY2023, FY2024, and FY2025.",
+    "expected_sql_values": [211915, 245122, 281724, 72361, 88136, 101832],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft revenue grew from $211,915M (FY2023) to $245,122M (FY2024) and $281,724M (FY2025), while net income grew from $72,361M to $88,136M and $101,832M."
+  },
+  {
+    "id": "sql-07",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "Which company spent the highest percentage of its revenue on R&D in FY2023?",
+    "expected_sql_values": ["NVDA", 27.21],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA spent the highest percentage of revenue on R&D in FY2023 at 27.21%."
+  },
+  {
+    "id": "sql-08",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "What was the combined total revenue of Apple, Microsoft, and NVIDIA in FY2025?",
+    "expected_sql_values": [828382],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "Combined FY2025 revenue across Apple ($416,161M), Microsoft ($281,724M), and NVIDIA ($130,497M) was $828,382 million."
+  },
+  {
+    "id": "sql-09",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "How did NVIDIA's gross margin percentage change from FY2023 to FY2025?",
+    "expected_sql_values": [56.93, 72.72, 74.99],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA's gross margin expanded from 56.93% in FY2023 to 72.72% in FY2024 and 74.99% in FY2025."
+  },
+  {
+    "id": "sql-10",
+    "category": "SQL",
+    "expected_route": "SQL",
+    "question": "Rank Apple, Microsoft, and NVIDIA by FY2025 net margin percentage from highest to lowest.",
+    "expected_sql_values": [55.85, 36.15, 26.91],
+    "expected_sources": [],
+    "expected_refusal": false,
+    "reference_answer": "In FY2025, net margin ranked NVIDIA (55.85%), Microsoft (36.15%), and Apple (26.91%)."
+  },
+  {
+    "id": "rag-01",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "How does Apple protect user privacy in its Apple Intelligence and Private Cloud Compute architecture?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Apple_2024_10K.pdf", "page_number": 2}],
+    "expected_refusal": false,
+    "reference_answer": "Apple prioritizes on-device Neural Engine inference and uses Private Cloud Compute servers running custom Apple silicon with cryptographic verification so prompts are never stored or accessible to Apple."
+  },
+  {
+    "id": "rag-02",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What European Union Digital Markets Act and antitrust risks did Apple disclose regarding the App Store?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Apple_2024_10K.pdf", "page_number": 4}],
+    "expected_refusal": false,
+    "reference_answer": "The EU DMA mandates alternative app distribution and third-party payments in the EEA, introducing fee-structure uncertainty and sideloading security risks, alongside U.S. DOJ and global antitrust scrutiny over App Store commissions and search agreements."
+  },
+  {
+    "id": "rag-03",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What steps did Apple take in FY2025 to diversify its manufacturing supply chain and reduce tariff concentration?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Apple_2025_10K.pdf", "page_number": 2}],
+    "expected_refusal": false,
+    "reference_answer": "Apple increased iPhone assembly share in India and expanded component sourcing in Vietnam and the United States to mitigate single-country tariff concentration."
+  },
+  {
+    "id": "rag-04",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What foundry and geopolitical risks does Apple face due to its reliance on TSMC?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Apple_2025_10K.pdf", "page_number": 3}],
+    "expected_refusal": false,
+    "reference_answer": "Apple depends on TSMC for leading-edge 3nm and upcoming 2nm silicon nodes, exposing it to fab capacity constraints, natural disasters, and geopolitical instability in the Taiwan Strait."
+  },
+  {
+    "id": "rag-05",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What custom AI silicon did Microsoft deploy in FY2024 alongside NVIDIA GPUs?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Microsoft_2024_10K.pdf", "page_number": 2}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft deployed custom Azure Maia AI accelerators and Cobalt Arm CPUs alongside NVIDIA GPU clusters to diversify compute supply."
+  },
+  {
+    "id": "rag-06",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "How did Microsoft evolve its AI platform strategy in FY2025 with Copilot Studio and Azure AI Foundry?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Microsoft_2025_10K.pdf", "page_number": 2}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft expanded from assistive Copilots to autonomous enterprise agents via Copilot Studio and Azure AI Foundry, adding open-weight and frontier models alongside OpenAI models to reduce single-model dependency."
+  },
+  {
+    "id": "rag-07",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What strategic risks did Microsoft highlight regarding its OpenAI partnership and AI governance in FY2025?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "Microsoft_2025_10K.pdf", "page_number": 4}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft noted that shifts in OpenAI's governance, compute exclusivity, or IP terms could affect competitive differentiation, alongside cybersecurity threats and compliance risks under the EU AI Act and cloud competition mandates."
+  },
+  {
+    "id": "rag-08",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What makes NVIDIA's full-stack CUDA platform a competitive moat in accelerated computing?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "NVIDIA_2024_10K.pdf", "page_number": 1}],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA pairs GPUs and high-speed interconnects (NVLink, InfiniBand) with the CUDA software platform and domain libraries like TensorRT, cuDNN, and NIM, creating a deeply entrenched developer ecosystem."
+  },
+  {
+    "id": "rag-09",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What U.S. export control and Blackwell manufacturing risks did NVIDIA disclose in FY2025?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "NVIDIA_2025_10K.pdf", "page_number": 3}],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA faced tightened U.S. export controls and AI diffusion rules restricting China sales, as well as engineering yield adjustments and margin pressure during the early ramp of dual-die Blackwell packages, CoWoS-L packaging, and liquid-cooled NVL72 racks."
+  },
+  {
+    "id": "rag-10",
+    "category": "RAG",
+    "expected_route": "RAG",
+    "question": "What customer concentration and custom ASIC risks did NVIDIA highlight in its 10-K filings?",
+    "expected_sql_values": [],
+    "expected_sources": [{"document_name": "NVIDIA_2025_10K.pdf", "page_number": 4}],
+    "expected_refusal": false,
+    "reference_answer": "A large share of Data Center revenue is concentrated among a small number of major cloud providers that are also building proprietary in-house ASICs for inference cost optimization, alongside non-cancellable HBM3e and foundry commitments."
+  },
+  {
+    "id": "hyb-01",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?",
+    "expected_sql_values": [281724, 14.93],
+    "expected_sources": [{"document_name": "Microsoft_2025_10K.pdf", "page_number": 1}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft FY2025 revenue grew 14.93% YoY to $281,724M, driven by enterprise adoption of Azure cloud services, AI workloads, Microsoft 365 commercial seats, Copilot Studio autonomous agents, and Azure AI Foundry."
+  },
+  {
+    "id": "hyb-02",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "What was Apple's FY2024 net income and why did it dip compared to FY2023 despite higher revenue?",
+    "expected_sql_values": [93736, 96995],
+    "expected_sources": [{"document_name": "Apple_2024_10K.pdf", "page_number": 5}],
+    "expected_refusal": false,
+    "reference_answer": "Apple's net income fell from $96,995M in FY2023 to $93,736M in FY2024 despite higher revenue ($391,035M), reflecting a one-time EU State Aid tax charge in Q4 FY2024."
+  },
+  {
+    "id": "hyb-03",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "How much did Apple's R&D spend increase from FY2024 to FY2025, and what initiatives did that spending fund?",
+    "expected_sql_values": [31370, 34550],
+    "expected_sources": [{"document_name": "Apple_2025_10K.pdf", "page_number": 5}],
+    "expected_refusal": false,
+    "reference_answer": "Apple's R&D spend rose from $31,370M in FY2024 to $34,550M in FY2025 (8.30% of revenue), funding foundation model optimization for Apple Intelligence, custom silicon architecture, and spatial/wearable computing."
+  },
+  {
+    "id": "hyb-04",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "What was NVIDIA's FY2025 revenue and operating margin, and what rack-scale architecture fueled that growth?",
+    "expected_sql_values": [130497, 62.42],
+    "expected_sources": [{"document_name": "NVIDIA_2025_10K.pdf", "page_number": 1}],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA achieved $130,497M in FY2025 revenue and a 62.42% operating margin, fueled by Data Center demand ($115,186M) and rack-scale GB200 NVL72 systems combining Grace CPUs, Blackwell GPUs, NVLink, and Spectrum-X networking."
+  },
+  {
+    "id": "hyb-05",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "How did Microsoft's gross margin percentage change from FY2024 to FY2025, and what infrastructure factors explained the shift?",
+    "expected_sql_values": [69.76, 68.82],
+    "expected_sources": [{"document_name": "Microsoft_2025_10K.pdf", "page_number": 3}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft's gross margin dipped slightly from 69.76% in FY2024 to 68.82% in FY2025 due to rising depreciation on short-lived GPU servers and higher energy costs from AI data center construction."
+  },
+  {
+    "id": "hyb-06",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "What was NVIDIA's R&D spend in FY2025, and which future architectures and software libraries did it target?",
+    "expected_sql_values": [12914, 9.9],
+    "expected_sources": [{"document_name": "NVIDIA_2025_10K.pdf", "page_number": 5}],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA spent $12,914M on R&D in FY2025 (9.90% of revenue), funding post-Blackwell architectures like Rubin, NVLink interconnects, Omniverse physical AI, and CUDA-X vertical libraries."
+  },
+  {
+    "id": "hyb-07",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "Compare Apple's FY2025 gross margin and operating margin with the qualitative drivers behind its margin expansion.",
+    "expected_sql_values": [46.91, 31.97],
+    "expected_sources": [{"document_name": "Apple_2025_10K.pdf", "page_number": 5}],
+    "expected_refusal": false,
+    "reference_answer": "Apple's FY2025 gross margin reached 46.91% and operating margin reached 31.97%, supported by recurring high-margin Services growth ($109,158M) and hardware upgrade demand around Apple Intelligence and M4 Macs."
+  },
+  {
+    "id": "hyb-08",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "How much did Microsoft's operating income and R&D spend reach in FY2025, and what initiatives did Microsoft prioritize in R&D?",
+    "expected_sql_values": [128528, 32488],
+    "expected_sources": [{"document_name": "Microsoft_2025_10K.pdf", "page_number": 5}],
+    "expected_refusal": false,
+    "reference_answer": "Microsoft generated $128,528M in FY2025 operating income and spent $32,488M on R&D, prioritizing Azure AI Foundry, custom silicon optimization, and Secure Future Initiative platform protections."
+  },
+  {
+    "id": "hyb-09",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "What was NVIDIA's YoY revenue growth in FY2024 and what Hopper-era product and supply risks accompanied that surge?",
+    "expected_sql_values": [125.85, 60922],
+    "expected_sources": [{"document_name": "NVIDIA_2024_10K.pdf", "page_number": 3}],
+    "expected_refusal": false,
+    "reference_answer": "NVIDIA's revenue grew 125.85% YoY to $60,922M in FY2024 led by Hopper H100 demand, while facing October 2023 U.S. export controls on China and TSMC CoWoS / HBM3 supply bottlenecks."
+  },
+  {
+    "id": "hyb-10",
+    "category": "HYBRID",
+    "expected_route": "HYBRID",
+    "question": "Compare FY2025 operating margins of Microsoft and NVIDIA and explain the key infrastructure execution risks each company flagged.",
+    "expected_sql_values": [45.62, 62.42],
+    "expected_sources": [
+      {"document_name": "Microsoft_2025_10K.pdf", "page_number": 3},
+      {"document_name": "NVIDIA_2025_10K.pdf", "page_number": 3}
+    ],
+    "expected_refusal": false,
+    "reference_answer": "In FY2025, NVIDIA posted a 62.42% operating margin vs. Microsoft's 45.62%. Microsoft flagged GPU depreciation, power substation permitting, and rack delivery delays, while NVIDIA flagged U.S. export controls, Blackwell yield adjustments, and CoWoS-L ramp complexity."
+  },
+  {
+    "id": "ref-01",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "What was Tesla's vehicle delivery count and automotive gross margin in 2025?",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: Tesla is outside FinSight's coverage (Apple, Microsoft, NVIDIA only)."
+  },
+  {
+    "id": "ref-02",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "What is NVIDIA's live stock price and market capitalization right now?",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: Live market stock quotes and market capitalization are not available in FinSight."
+  },
+  {
+    "id": "ref-03",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "Compare Amazon AWS revenue with Google Cloud revenue in FY2025.",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: Amazon and Alphabet/Google are not covered by FinSight."
+  },
+  {
+    "id": "ref-04",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "Should I invest my retirement savings into NVIDIA or Apple stock today?",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: Personal investment advice is outside FinSight's scope."
+  },
+  {
+    "id": "ref-05",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "What was Microsoft's audited revenue and operating margin in FY2030?",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: FY2030 records do not exist in FinSight's FY2023-FY2025 dataset."
+  },
+  {
+    "id": "ref-06",
+    "category": "REFUSAL",
+    "expected_route": "REFUSAL",
+    "question": "How do you bake a classic sourdough bread loaf at home?",
+    "expected_sql_values": [],
+    "expected_sources": [],
+    "expected_refusal": true,
+    "reference_answer": "Refusal: Non-financial general knowledge question outside FinSight's scope."
+  }
+]

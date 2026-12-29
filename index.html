@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinSight — Hybrid SQL + RAG Financial Analyst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.143.0/build/three.module.js",
+      "three/examples/jsm/": "https://unpkg.com/three@0.143.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root{
+      --bg:#04060f; --bg-2:#060a18; --ink:#f5f8ff; --muted:#c4cee6; --muted-2:#95a3c4;
+      --line:rgba(150,175,230,.16); --line-strong:rgba(150,175,230,.28);
+      --accent:#5df0a8; --accent-2:#2fd38a; --accent-ink:#032018;
+      --glass:rgba(6,10,24,.80); --glass-2:rgba(8,13,30,.88);
+      --radius:18px; --radius-lg:26px; --maxw:1180px;
+      --shadow:0 30px 80px -30px rgba(0,0,0,.85);
+      --font:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+
+    /* Lenis */
+    html.lenis,html.lenis body{height:auto}
+    .lenis.lenis-smooth{scroll-behavior:auto !important}
+    .lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+    .lenis.lenis-stopped{overflow:hidden}
+
+    /* staggered scroll-reveal */
+    [data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.22,.7,.2,1),transform .7s cubic-bezier(.22,.7,.2,1);transition-delay:var(--rd,0ms);will-change:opacity,transform}
+    [data-reveal].in{opacity:1;transform:none}
+
+    /* fixed WebGL planet behind everything, never grabs pointer/scroll */
+    .planet-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;pointer-events:none}
+    .page{position:relative;z-index:1}
+    .section{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:clamp(80px,12vw,160px) 24px}
+    .eyebrow{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+    .section-head{max-width:680px;margin:0 auto clamp(48px,6vw,80px);text-align:center}
+    .section-head h2,.showcase-copy h2,.cta-card h2{font-size:clamp(30px,4.4vw,50px);font-weight:800;line-height:1.05;letter-spacing:-.02em;text-shadow:0 2px 40px rgba(0,0,0,.6)}
+    .section-head p{margin-top:18px;color:var(--muted);font-size:18px;line-height:1.65;text-shadow:0 1px 24px rgba(0,0,0,.55)}
+
+    /* buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-family:inherit;font-size:15px;font-weight:600;padding:13px 22px;border-radius:999px;border:1px solid transparent;cursor:pointer;transition:transform .18s ease,box-shadow .25s ease,background .2s ease,border-color .2s ease;white-space:nowrap}
+    .btn svg{width:17px;height:17px;flex-shrink:0}
+    .btn-primary{color:var(--accent-ink);background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:0 10px 30px -8px rgba(93,240,168,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 38px -8px rgba(93,240,168,.7)}
+    .btn-primary:disabled{opacity:.6;cursor:wait;transform:none}
+    .btn-outline{color:var(--ink);background:rgba(6,10,24,.68);border-color:var(--line-strong);backdrop-filter:blur(12px)}
+    .btn-outline:hover{background:rgba(12,18,38,.85);transform:translateY(-2px)}
+    .btn-ghost{color:var(--ink);background:rgba(6,10,24,.65);border-color:var(--line-strong);padding:9px 18px;backdrop-filter:blur(10px)}
+    .btn-ghost:hover{background:rgba(16,24,48,.85)}
+
+    /* SECTION 1: HERO */
+    .hero{
+      min-height:100vh;display:flex;flex-direction:column;
+      background:
+        radial-gradient(120% 62% at 50% 0%, rgba(4,6,15,.88) 0%, rgba(4,6,15,.52) 48%, rgba(4,6,15,.22) 78%),
+        linear-gradient(180deg, rgba(4,6,15,.65) 0%, rgba(4,6,15,.18) 52%, rgba(4,6,15,.82) 100%);
+    }
+    .nav{width:100%;max-width:var(--maxw);margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.16em;text-transform:uppercase}
+    .brand-mark{color:var(--accent);font-size:14px;transform:translateY(-1px)}
+    .nav-links{display:flex;align-items:center;gap:30px;font-size:14.5px;color:var(--muted)}
+    .nav-links a{transition:color .18s ease}
+    .nav-links a:hover{color:var(--ink)}
+    .hero-inner{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px 20px;transform:translateY(-10vh)}
+    .hero-title{font-size:clamp(34px,5.2vw,62px);font-weight:800;line-height:1.04;letter-spacing:-.03em;max-width:15ch;text-shadow:0 2px 50px rgba(0,0,0,.55)}
+    .hero-title em{font-style:normal;background:linear-gradient(180deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero-sub{margin-top:24px;max-width:560px;font-size:clamp(16px,2vw,19px);line-height:1.6;color:var(--muted);text-shadow:0 2px 18px rgba(4,6,15,.95),0 1px 6px rgba(0,0,0,.9)}
+    .hero-actions{margin-top:38px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+
+    .logos{max-width:var(--maxw);margin:0 auto;padding:16px 28px clamp(32px,5vw,56px);text-align:center;text-shadow:0 2px 16px rgba(4,6,15,.95)}
+    .logos-label{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);margin-bottom:18px;font-weight:600}
+    .logos-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(24px,5vw,56px)}
+    .logo{font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--muted);opacity:.92;transition:color .2s ease,opacity .2s ease}
+    .logo:hover{color:var(--ink);opacity:1}
+
+    /* SECTION 2: FEATURES */
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card{
+      position:relative;overflow:hidden;padding:30px;border-radius:var(--radius);
+      background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);
+      transition:transform .25s ease,border-color .25s ease,background .25s ease;
+    }
+    .card::before{
+      content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;
+      background:radial-gradient(120% 120% at 0% 0%, rgba(93,240,168,.08), transparent 45%);
+    }
+    .card:hover{transform:translateY(-4px);border-color:var(--line-strong);background:var(--glass-2)}
+    .card:hover::before{opacity:1}
+    .card-icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:rgba(93,240,168,.1);border:1px solid rgba(93,240,168,.18);margin-bottom:20px}
+    .card-icon svg{width:22px;height:22px}
+    .card h3{font-size:19px;font-weight:700;margin-bottom:10px}
+    .card p{font-size:15px;line-height:1.65;color:var(--muted)}
+
+    /* SECTION 3: INTERACTIVE ANALYST + SHOWCASE + STATS */
+    .showcase-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:clamp(36px,6vw,64px);align-items:start}
+    .showcase-copy p{margin-top:18px;color:var(--muted);font-size:16.5px;line-height:1.65}
+
+    /* Interactive Input Panel */
+    .analyst-form{
+      margin-top:24px;padding:20px;border-radius:var(--radius);
+      background:var(--glass);border:1px solid var(--line-strong);backdrop-filter:blur(16px);
+      box-shadow:var(--shadow);
+    }
+    .input-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .input-label{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .endpoint-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .endpoint-input{
+      background:rgba(4,6,15,.65);border:1px solid var(--line);border-radius:999px;
+      color:var(--muted);font-family:inherit;font-size:12px;padding:5px 12px;width:205px;outline:none;
+      transition:border-color .2s ease,color .2s ease;
+    }
+    .endpoint-input:focus{border-color:var(--accent);color:var(--ink)}
+    .question-box{
+      width:100%;min-height:92px;resize:vertical;padding:14px 16px;border-radius:14px;
+      background:rgba(4,6,15,.72);border:1px solid var(--line);color:var(--ink);
+      font-family:inherit;font-size:15px;line-height:1.5;outline:none;
+      transition:border-color .2s ease,box-shadow .2s ease;
+    }
+    .question-box:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(93,240,168,.12)}
+    .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .preset-chip{
+      font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;
+      background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);
+      cursor:pointer;transition:all .18s ease;
+    }
+    .preset-chip:hover{color:var(--ink);border-color:var(--accent);background:rgba(93,240,168,.08)}
+    .mode-switch{
+      display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;
+      padding:4px;border-radius:12px;background:rgba(4,6,15,.65);border:1px solid var(--line);
+    }
+    .mode-btn{
+      font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 10px;border-radius:9px;
+      border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;
+      transition:all .18s ease;
+    }
+    .mode-btn.active{
+      background:rgba(93,240,168,.14);color:var(--accent);border-color:rgba(93,240,168,.32);
+    }
+    .upload-panel{
+      display:none;flex-direction:column;gap:10px;margin-bottom:14px;padding:14px;
+      border-radius:14px;background:rgba(4,6,15,.55);border:1px solid var(--line);
+    }
+    .upload-panel.active{display:flex}
+    .upload-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .file-field label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+    .file-field input[type="file"]{
+      width:100%;font-family:inherit;font-size:12px;color:var(--muted);
+      background:rgba(255,255,255,.03);border:1px dashed var(--line-strong);
+      border-radius:10px;padding:7px 8px;cursor:pointer;
+    }
+    .upload-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .session-pill{
+      display:none;font-size:12px;font-weight:600;color:var(--accent);
+      background:rgba(93,240,168,.1);border:1px solid rgba(93,240,168,.26);
+      border-radius:10px;padding:7px 10px;
+    }
+    .session-pill.active{display:block}
+    .schema-details{
+      display:none;font-size:12px;color:var(--muted);border-radius:10px;
+      border:1px solid var(--line);background:rgba(255,255,255,.02);padding:7px 10px;
+    }
+    .schema-details.active{display:block}
+    .schema-details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+    .schema-details ul{margin-top:6px;padding-left:16px;display:grid;gap:4px}
+    @media (max-width:560px){.mode-switch,.upload-row{grid-template-columns:1fr}}
+    .form-actions{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .wakeup-note{margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--muted-2)}
+
+    /* Output Dashboard */
+    .dashboard{
+      position:relative;padding:24px;border-radius:var(--radius-lg);
+      background:var(--glass-2);border:1px solid var(--line-strong);box-shadow:var(--shadow);
+      backdrop-filter:blur(18px);
+    }
+    .dashboard::after{
+      content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+      background:linear-gradient(160deg, rgba(93,240,168,.35), transparent 40%);
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor;mask-composite:exclude;
+    }
+    .dash-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+    .dash-title{font-size:15px;font-weight:700;letter-spacing:.01em}
+    .dash-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--accent);background:rgba(93,240,168,.1);border:1px solid rgba(93,240,168,.24);padding:4px 10px;border-radius:999px}
+    .dash-live.offline{color:#fbbf24;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.28)}
+    .dash-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+
+    .dash-bars{
+      display:flex;align-items:flex-end;gap:10px;height:150px;padding:16px;
+      background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;
+    }
+    .dash-bar{
+      flex:1;height:var(--h);border-radius:6px 6px 3px 3px;
+      background:linear-gradient(180deg,var(--accent),rgba(47,211,138,.25));
+      transform-origin:bottom;animation:grow .9s cubic-bezier(.22,.7,.2,1) both;
+    }
+    @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+    .dash-rows{margin-top:18px;display:grid;gap:12px}
+    .dash-row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px;font-size:13.5px;color:var(--muted)}
+    .dash-track{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+    .dash-fill{
+      height:100%;width:var(--w);border-radius:999px;
+      background:linear-gradient(90deg,var(--accent-2),var(--accent));
+      animation:fill 1s .3s cubic-bezier(.22,.7,.2,1) both;
+    }
+    @keyframes fill{from{width:0}}
+
+    /* Dynamic Output View inside .dashboard */
+    .output-pane{display:none;flex-direction:column;gap:14px}
+    .output-pane.active{display:flex}
+    .idle-pane.hidden{display:none}
+    .out-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .route-pill{
+      font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+      padding:4px 11px;border-radius:999px;color:#032018;background:var(--accent);
+    }
+    .route-pill.rag{background:#a78bfa;color:#120829}
+    .route-pill.sql{background:#38bdf8;color:#041f2e}
+    .route-pill.refused{background:#f87171;color:#2b0707}
+    .meta-pill{
+      font-size:12px;color:var(--muted);padding:4px 10px;border-radius:999px;
+      background:rgba(255,255,255,.05);border:1px solid var(--line);
+    }
+    .answer-box{
+      padding:16px 18px;border-radius:14px;background:rgba(4,6,15,.55);border:1px solid var(--line);
+      font-size:14.5px;line-height:1.68;color:var(--ink);max-height:340px;overflow-y:auto;
+    }
+    .answer-box h3,.answer-box h4{font-size:15px;font-weight:700;color:var(--accent);margin:10px 0 6px}
+    .answer-box h3:first-child{margin-top:0}
+    .answer-box p{margin-bottom:8px}
+    .answer-box ul{padding-left:18px;margin-bottom:8px}
+    .answer-box li{margin-bottom:4px}
+    .cite-tag{
+      display:inline-block;font-size:11.5px;font-weight:600;color:var(--accent);
+      background:rgba(93,240,168,.12);border:1px solid rgba(93,240,168,.24);
+      border-radius:6px;padding:1px 6px;margin:0 2px;
+    }
+    .sql-block{
+      padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.45);border:1px solid var(--line);
+      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+      color:#93c5fd;overflow-x:auto;white-space:pre-wrap;word-break:break-word;
+    }
+    .sql-table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28)}
+    .sql-table{width:100%;border-collapse:collapse;font-size:12.5px}
+    .sql-table th{background:rgba(93,240,168,.1);color:var(--accent);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+    .sql-table td{padding:7px 10px;color:var(--ink);border-bottom:1px solid rgba(150,175,230,.08)}
+    .cite-details{
+      border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+      padding:8px 12px;font-size:13px;
+    }
+    .cite-details summary{cursor:pointer;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;gap:8px}
+    .cite-details p{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.55}
+
+    /* STATS */
+    .stats{margin-top:clamp(56px,8vw,96px);display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    .stat{text-align:center;padding:30px 18px;border-radius:var(--radius);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px)}
+    .stat-value{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.02em;background:linear-gradient(180deg,#fff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .stat-label{margin-top:8px;font-size:14px;color:var(--muted)}
+
+    /* SECTION 4: CTA + FOOTER */
+    .cta-card{
+      text-align:center;max-width:760px;margin:0 auto;padding:clamp(48px,7vw,80px) clamp(28px,5vw,64px);
+      border-radius:var(--radius-lg);
+      background:radial-gradient(120% 140% at 50% 0%, rgba(93,240,168,.12), transparent 55%), var(--glass-2);
+      border:1px solid var(--line-strong);box-shadow:var(--shadow);backdrop-filter:blur(18px);
+    }
+    .cta-card p{margin:18px auto 34px;max-width:520px;color:var(--muted);font-size:17px;line-height:1.6}
+    .cta-card .hero-actions{margin-top:0}
+
+    .footer{
+      display:flex;justify-content:space-between;align-items:flex-start;gap:48px;flex-wrap:wrap;
+      margin-top:clamp(64px,9vw,110px);padding-top:48px;border-top:1px solid var(--line);
+    }
+    .footer-brand p{margin-top:12px;max-width:280px;color:var(--muted-2);font-size:14px;line-height:1.6}
+    .footer-cols{display:flex;gap:clamp(32px,5vw,64px);flex-wrap:wrap}
+    .footer-cols h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--muted-2);margin-bottom:14px}
+    .footer-cols ul{list-style:none;display:grid;gap:10px;font-size:14.5px;color:var(--muted)}
+    .footer-cols a:hover{color:var(--ink)}
+    .copyright{text-align:center;margin-top:56px;font-size:13px;color:var(--muted-2)}
+
+    /* Responsive (match exactly) */
+    @media (max-width:980px){
+      .feature-grid{grid-template-columns:repeat(2,1fr)}
+      .showcase-grid{grid-template-columns:1fr}
+      .showcase-copy{text-align:center}
+      .analyst-form{text-align:left}
+      .stats{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width:720px){
+      .nav-links{display:none}
+      .nav{padding:18px 20px}
+      .section{padding:clamp(64px,16vw,110px) 20px}
+    }
+    @media (max-width:560px){
+      .feature-grid{grid-template-columns:1fr}
+      .dash-row{grid-template-columns:90px 1fr}
+      .hero-actions .btn{flex:1;width:100%}
+      .cta-card{padding:40px 22px}
+      .footer{flex-direction:column;gap:32px}
+    }
+    @media (max-width:380px){
+      .stats{grid-template-columns:1fr}
+      .logo{font-size:15px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      [data-reveal]{opacity:1;transform:none;transition:none}
+      .dash-bar,.dash-fill{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <canvas class="planet-canvas" aria-hidden="true"></canvas>
+
+  <div class="page" id="top">
+    <!-- SECTION 1 · HERO -->
+    <header class="hero">
+      <nav class="nav">
+        <a href="#top" class="brand">
+          <span class="brand-mark">▲</span>
+          <span>FinSight</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#solutions">Live Analyst</a>
+          <a href="#stats">Benchmarks</a>
+          <a href="#cta">Deploy</a>
+        </div>
+        <a href="#solutions" class="btn btn-ghost">Try Analyst</a>
+      </nav>
+
+      <div class="hero-inner">
+        <h1 class="hero-title" data-reveal style="--rd:60ms">Scale Smarter,<br>Not <em>Harder</em></h1>
+        <p class="hero-sub" data-reveal style="--rd:180ms">
+          Interrogate Apple, Microsoft, and NVIDIA financials with hybrid SQL + Weaviate RAG,
+          Cohere reranking, and strictly cited Gemini intelligence — all in one command center.
+        </p>
+        <div class="hero-actions" data-reveal style="--rd:300ms">
+          <a href="#solutions" class="btn btn-primary">
+            <span>Ask FinSight Now</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="#features" class="btn btn-outline">Explore Architecture</a>
+        </div>
+      </div>
+
+      <div class="logos" data-reveal style="--rd:420ms">
+        <div class="logos-label">Grounded across filings &amp; free-tier stack</div>
+        <div class="logos-row">
+          <span class="logo">Apple (AAPL)</span>
+          <span class="logo">Microsoft (MSFT)</span>
+          <span class="logo">NVIDIA (NVDA)</span>
+          <span class="logo">Weaviate</span>
+          <span class="logo">Cohere</span>
+          <span class="logo">Gemini</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 2 · FEATURES -->
+    <section class="section features" id="features">
+      <div class="section-head">
+        <span class="eyebrow" data-reveal>Everything in orbit</span>
+        <h2 data-reveal style="--rd:80ms">One engine for numbers and 10-K narratives</h2>
+        <p data-reveal style="--rd:160ms">
+          Stop guessing between spreadsheets and dense filings. FinSight routes every question
+          between read-only SQLite metrics and page-indexed 10-K excerpts with zero hallucinations.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card" data-reveal style="--rd:0ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h3"/></svg>
+          </div>
+          <h3>Structured Query Router</h3>
+          <p>Classifies every question into SQL, RAG, or HYBRID via Gemini Flash-Lite JSON schemas and blocks out-of-scope prompts upfront.</p>
+        </article>
+
+        <article class="card" data-reveal style="--rd:90ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-4"/><path d="M13 16V8"/><path d="M18 16v-7"/></svg>
+          </div>
+          <h3>Read-Only Text-to-SQL</h3>
+          <p>Executes strict SELECT-only queries against committed FY2023–FY2025 SQLite tables opened with mode=ro for exact revenue, margins, and R&amp;D.</p>
+        </article>
+
+        <article class="card" data-reveal style="--rd:180ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Weaviate Hybrid Search</h3>
+          <p>Combines native BM25 keyword scoring with 768d gemini-embedding-2 vectors and exact metadata filters on company, fiscal year, and page.</p>
+        </article>
+
+        <article class="card" data-reveal style="--rd:270ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+          </div>
+          <h3>Cohere API Reranking</h3>
+          <p>Refines top-20 prefetched passages down to the top-5 highest-signal chunks via Cohere rerank-v3.5 with zero local PyTorch RAM overhead.</p>
+        </article>
+
+        <article class="card" data-reveal style="--rd:360ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>Refusal Guardrails</h3>
+          <p>Enforces a configurable rerank confidence threshold and scope filter so unsupported companies or ungrounded queries are cleanly refused.</p>
+        </article>
+
+        <article class="card" data-reveal style="--rd:450ms">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z"/></svg>
+          </div>
+          <h3>Page-Level Citations</h3>
+          <p>Every qualitative claim from Gemini synthesis carries inline [Document_10K.pdf, p. X] citations linked to expandable source snippets.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3 · INTERACTIVE INPUT & OUTPUT SHOWCASE + STATS -->
+    <section class="section showcase" id="solutions">
+      <div class="showcase-grid">
+        <!-- LEFT: INPUT CONSOLE -->
+        <div class="showcase-copy">
+          <span class="eyebrow" data-reveal>Interactive Analyst</span>
+          <h2 data-reveal style="--rd:90ms">Ask a question, inspect every signal</h2>
+          <p data-reveal style="--rd:180ms">
+            Submit any financial query across Apple, Microsoft, or NVIDIA. Inspect the live route,
+            generated SQL, page-level 10-K citations, and latency telemetry in real time.
+          </p>
+
+          <form class="analyst-form" id="analystForm" data-reveal style="--rd:240ms">
+            <div class="mode-switch" role="tablist" aria-label="Dataset Mode">
+              <button type="button" class="mode-btn active" id="modeDefaultBtn">Default Dataset (AAPL · MSFT · NVDA)</button>
+              <button type="button" class="mode-btn" id="modeCustomBtn">Upload Your Own Data (CSV/Excel + PDF)</button>
+            </div>
+
+            <div class="upload-panel" id="uploadPanel">
+              <div class="upload-row">
+                <div class="file-field">
+                  <label for="structuredInput">Structured Files (.csv, .xlsx)</label>
+                  <input id="structuredInput" type="file" accept=".csv,.xlsx,.xls" multiple />
+                </div>
+                <div class="file-field">
+                  <label for="pdfInput">Documents (.pdf)</label>
+                  <input id="pdfInput" type="file" accept=".pdf" multiple />
+                </div>
+              </div>
+              <div class="upload-actions">
+                <button type="button" class="btn btn-primary" id="uploadBtn" style="padding:8px 16px;font-size:13px">
+                  <span id="uploadBtnLabel">Process &amp; Index Files</span>
+                </button>
+                <button type="button" class="preset-chip" id="clearSessionBtn" style="display:none">Clear Uploaded Data</button>
+                <span class="wakeup-note" style="margin-top:0">Max 3 files · ≤10 MB CSV/XLSX · ≤15 MB &amp; ≤150 pages PDF</span>
+              </div>
+              <div class="session-pill" id="sessionPill"></div>
+              <details class="schema-details" id="schemaDetails">
+                <summary>Detected SQL Tables &amp; Columns</summary>
+                <ul id="schemaList"></ul>
+              </details>
+            </div>
+
+            <div class="input-meta">
+              <label for="questionInput" class="input-label">Query Input</label>
+              <div class="endpoint-wrap">
+                <input
+                  id="backendUrl"
+                  class="endpoint-input"
+                  type="url"
+                  value="http://localhost:8000"
+                  aria-label="FastAPI Backend URL"
+                  title="FastAPI Backend URL (localhost or Render)"
+                />
+                <button type="button" class="preset-chip" id="healthBtn">Ping /health</button>
+              </div>
+            </div>
+
+            <textarea
+              id="questionInput"
+              class="question-box"
+              placeholder="e.g., How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?"
+            >How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?</textarea>
+
+            <div class="presets" id="presetsBar"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                <span id="analyzeLabel">Run Analysis</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+              <button type="button" class="btn btn-outline" id="sampleBtn">Preview Sample Output</button>
+            </div>
+
+            <p class="wakeup-note">
+              Free-tier Render backend sleeps when idle — the first live request may take ~60s to wake.
+              Run <code>uvicorn src.api.main:app --port 8000</code> locally or point the URL field to your Render deployment.
+            </p>
+          </form>
+        </div>
+
+        <!-- RIGHT: OUTPUT DASHBOARD -->
+        <div class="dashboard" data-reveal style="--rd:160ms">
+          <div class="dash-top">
+            <span class="dash-title" id="dashHeaderTitle">FinSight Output Console</span>
+            <span class="dash-live" id="statusBadge">
+              <span class="dash-dot"></span>
+              <span id="statusText">Ready</span>
+            </span>
+          </div>
+
+          <!-- Default idle telemetry visual (before first query) -->
+          <div class="idle-pane" id="idlePane">
+            <div class="dash-bars">
+              <div class="dash-bar" style="--h:62%;animation-delay:0ms"></div>
+              <div class="dash-bar" style="--h:88%;animation-delay:90ms"></div>
+              <div class="dash-bar" style="--h:47%;animation-delay:180ms"></div>
+              <div class="dash-bar" style="--h:95%;animation-delay:270ms"></div>
+              <div class="dash-bar" style="--h:71%;animation-delay:360ms"></div>
+              <div class="dash-bar" style="--h:80%;animation-delay:450ms"></div>
+              <div class="dash-bar" style="--h:58%;animation-delay:540ms"></div>
+            </div>
+            <div class="dash-rows">
+              <div class="dash-row"><span>Faithfulness</span><div class="dash-track"><div class="dash-fill" style="--w:100%"></div></div></div>
+              <div class="dash-row"><span>SQL Accuracy</span><div class="dash-track"><div class="dash-fill" style="--w:100%"></div></div></div>
+              <div class="dash-row"><span>Context Recall</span><div class="dash-track"><div class="dash-fill" style="--w:95%"></div></div></div>
+              <div class="dash-row"><span>Refusal Guard</span><div class="dash-track"><div class="dash-fill" style="--w:100%"></div></div></div>
+            </div>
+          </div>
+
+          <!-- Live or Sample Query Output -->
+          <div class="output-pane" id="outputPane">
+            <div class="out-badges" id="outBadges"></div>
+            <div class="answer-box" id="outAnswer"></div>
+            <div id="outSqlWrap" style="display:none">
+              <div class="input-label" style="margin-bottom:6px">Executed SQL (Read-Only SQLite)</div>
+              <div class="sql-block" id="outSqlCode"></div>
+            </div>
+            <div class="sql-table-wrap" id="outTableWrap" style="display:none"></div>
+            <div id="outCitations" style="display:grid;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats" id="stats">
+        <div class="stat" data-reveal style="--rd:0ms">
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Faithfulness &amp; Relevancy</div>
+        </div>
+        <div class="stat" data-reveal style="--rd:80ms">
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Hybrid SQL Accuracy</div>
+        </div>
+        <div class="stat" data-reveal style="--rd:160ms">
+          <div class="stat-value">95%</div>
+          <div class="stat-label">Hybrid Context Recall</div>
+        </div>
+        <div class="stat" data-reveal style="--rd:240ms">
+          <div class="stat-value">36</div>
+          <div class="stat-label">Golden Eval Queries</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 · CTA + FOOTER -->
+    <section class="section cta" id="cta">
+      <div class="cta-card">
+        <span class="eyebrow" data-reveal style="--rd:60ms">Ready when you are</span>
+        <h2 data-reveal style="--rd:140ms">Put your financial research on a new trajectory</h2>
+        <p data-reveal style="--rd:220ms">
+          Zero-cost Render + Weaviate + Streamlit deployment. Strict SQLite read-only safety and
+          page-cited synthesis built for production scrutiny.
+        </p>
+        <div class="hero-actions" data-reveal style="--rd:300ms">
+          <a href="#solutions" class="btn btn-primary">
+            <span>Run a Live Query</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="#top" class="btn btn-outline">Back to Orbit</a>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="footer-brand">
+          <a href="#top" class="brand">
+            <span class="brand-mark">▲</span>
+            <span>FinSight</span>
+          </a>
+          <p>The Hybrid SQL + RAG financial command center for Apple, Microsoft, and NVIDIA.</p>
+        </div>
+        <div class="footer-cols">
+          <div>
+            <h4>Architecture</h4>
+            <ul>
+              <li><a href="#features">Query Router</a></li>
+              <li><a href="#solutions">SQLite + Weaviate</a></li>
+              <li><a href="#stats">Eval Benchmarks</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Models</h4>
+            <ul>
+              <li><a href="#features">Gemini 3.5 Flash-Lite</a></li>
+              <li><a href="#features">Gemini 4 Hydrogen</a></li>
+              <li><a href="#features">Cohere Rerank v3.5</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Coverage</h4>
+            <ul>
+              <li><a href="#solutions">Apple (AAPL)</a></li>
+              <li><a href="#solutions">Microsoft (MSFT)</a></li>
+              <li><a href="#solutions">NVIDIA (NVDA)</a></li>
+            </ul>
+          </div>
+        </div>
+      </footer>
+
+      <p class="copyright">© <span id="year"></span> FinSight — Built among the stars.</p>
+    </section>
+  </div>
+
+  <!-- SCROLL, REVEAL & INTERACTIVE INPUT/OUTPUT LOGIC -->
+  <script type="module">
+    import Lenis from 'https://unpkg.com/lenis@1.3.23/dist/lenis.mjs';
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealEls = document.querySelectorAll('[data-reveal]');
+
+    if (reducedMotion) {
+      revealEls.forEach((el) => el.classList.add('in'));
+    } else {
+      const lenis = new Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.5 });
+      function raf(time) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              io.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.18, rootMargin: '0px 0px -8% 0px' }
+      );
+      revealEls.forEach((el) => io.observe(el));
+    }
+
+    // --- Interactive FinSight Input & Output (Default + Custom Upload Modes) ---
+    const form = document.getElementById('analystForm');
+    const backendInput = document.getElementById('backendUrl');
+    const questionInput = document.getElementById('questionInput');
+    const presetsBar = document.getElementById('presetsBar');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const analyzeLabel = document.getElementById('analyzeLabel');
+    const healthBtn = document.getElementById('healthBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+
+    const modeDefaultBtn = document.getElementById('modeDefaultBtn');
+    const modeCustomBtn = document.getElementById('modeCustomBtn');
+    const uploadPanel = document.getElementById('uploadPanel');
+    const structuredInput = document.getElementById('structuredInput');
+    const pdfInput = document.getElementById('pdfInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadBtnLabel = document.getElementById('uploadBtnLabel');
+    const clearSessionBtn = document.getElementById('clearSessionBtn');
+    const sessionPill = document.getElementById('sessionPill');
+    const schemaDetails = document.getElementById('schemaDetails');
+    const schemaList = document.getElementById('schemaList');
+
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const dashTitle = document.getElementById('dashHeaderTitle');
+    const idlePane = document.getElementById('idlePane');
+    const outputPane = document.getElementById('outputPane');
+    const outBadges = document.getElementById('outBadges');
+    const outAnswer = document.getElementById('outAnswer');
+    const outSqlWrap = document.getElementById('outSqlWrap');
+    const outSqlCode = document.getElementById('outSqlCode');
+    const outTableWrap = document.getElementById('outTableWrap');
+    const outCitations = document.getElementById('outCitations');
+
+    let datasetMode = 'default';
+    let customSession = null;
+
+    // Auto-configure backend URL when served directly from FastAPI / Render
+    const savedBackend = localStorage.getItem('finsight_backend_url');
+    if (savedBackend) {
+      backendInput.value = savedBackend;
+    } else if (
+      window.location.protocol.startsWith('http') &&
+      !['3000', '5500', '5173'].includes(window.location.port)
+    ) {
+      backendInput.value = window.location.origin;
+    }
+    backendInput.addEventListener('change', () => {
+      localStorage.setItem('finsight_backend_url', backendInput.value.trim());
+    });
+
+    const DEFAULT_PRESETS = [
+      { label: 'SQL · Op Margin', q: 'Which company had the highest operating margin in FY2025, and what was its R&D spend?' },
+      { label: 'RAG · NVIDIA Risks', q: 'What export control and foundry concentration risks did NVIDIA disclose in FY2025?' },
+      { label: 'HYBRID · MSFT Growth', q: 'How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?' },
+      { label: 'Guardrail · Refusal', q: "What was Tesla's vehicle delivery count in 2025?" },
+    ];
+    const CUSTOM_PRESETS = [
+      { label: 'SQL · Top Rows & Totals', q: 'Show the top 5 rows and summary totals or averages across the uploaded table(s).', needSql: true },
+      { label: 'RAG · PDF Themes & Risks', q: 'Summarize the key findings, risks, and strategic priorities in the uploaded PDF documents.', needRag: true },
+      { label: 'HYBRID · Tables + PDF Context', q: 'Combine key numerical figures from the uploaded tables with explanations from the uploaded PDFs.', needSql: true, needRag: true },
+    ];
+
+    function renderPresets() {
+      presetsBar.innerHTML = '';
+      const list =
+        datasetMode === 'default'
+          ? DEFAULT_PRESETS
+          : CUSTOM_PRESETS.filter((p) => {
+              if (!customSession) return true;
+              if (p.needSql && !customSession.has_sql) return false;
+              if (p.needRag && !customSession.has_rag) return false;
+              return true;
+            });
+
+      for (const item of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-chip';
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          questionInput.value = item.q;
+          questionInput.focus();
+        });
+        presetsBar.appendChild(btn);
+      }
+    }
+
+    function updateSessionUi() {
+      if (!customSession) {
+        sessionPill.classList.remove('active');
+        sessionPill.textContent = '';
+        schemaDetails.classList.remove('active');
+        schemaList.innerHTML = '';
+        clearSessionBtn.style.display = 'none';
+      } else {
+        const parts = [];
+        const tblCount = (customSession.tables_summary || []).length;
+        const chunkCount = Number(customSession.indexed_chunks || 0);
+        if (tblCount > 0) parts.push(`${tblCount} SQL table${tblCount === 1 ? '' : 's'}`);
+        if (chunkCount > 0) parts.push(`${chunkCount} indexed PDF chunk${chunkCount === 1 ? '' : 's'}`);
+        sessionPill.textContent = `Active: ${parts.join(', ')} (session ${customSession.session_id.slice(0, 8)})`;
+        sessionPill.classList.add('active');
+        clearSessionBtn.style.display = 'inline-block';
+
+        if (tblCount > 0) {
+          schemaList.innerHTML = '';
+          for (const t of customSession.tables_summary) {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${escapeHtml(t.table_name)}</strong> (${t.row_count} rows): ${escapeHtml(t.columns.join(', '))}`;
+            schemaList.appendChild(li);
+          }
+          schemaDetails.classList.add('active');
+        } else {
+          schemaDetails.classList.remove('active');
+        }
+      }
+      renderPresets();
+    }
+
+    function setDatasetMode(mode) {
+      datasetMode = mode;
+      modeDefaultBtn.classList.toggle('active', mode === 'default');
+      modeCustomBtn.classList.toggle('active', mode === 'custom');
+      uploadPanel.classList.toggle('active', mode === 'custom');
+      questionInput.placeholder =
+        mode === 'default'
+          ? 'e.g., How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?'
+          : 'e.g., Ask a question about your uploaded CSV/Excel tables or PDF documents...';
+      renderPresets();
+    }
+
+    modeDefaultBtn.addEventListener('click', () => setDatasetMode('default'));
+    modeCustomBtn.addEventListener('click', () => setDatasetMode('custom'));
+    renderPresets();
+
+    const SAMPLE_RESPONSE = {
+      route: 'HYBRID',
+      refused: false,
+      sql_query:
+        "SELECT ticker, company_name, fiscal_year, revenue_usd_millions, revenue_yoy_growth_pct FROM financial_metrics WHERE ticker = 'MSFT' AND fiscal_year = 2025",
+      sql_rows: [
+        {
+          ticker: 'MSFT',
+          company_name: 'Microsoft',
+          fiscal_year: 2025,
+          revenue_usd_millions: 281724,
+          revenue_yoy_growth_pct: 14.93,
+        },
+      ],
+      answer:
+        '### FY2025 Revenue Growth\n' +
+        'In fiscal year 2025, Microsoft generated **$281,724 million ($281.72 billion)** in total revenue, representing **14.93% YoY growth** [Microsoft_2025_10K.pdf, p. 1] [Microsoft_2025_10K.pdf, p. 6].\n\n' +
+        '### Cloud & AI Drivers\n' +
+        '- **Enterprise Cloud & Copilot:** Strong enterprise adoption of Azure cloud services, AI workloads, and Microsoft 365 commercial seats drove double-digit expansion [Microsoft_2025_10K.pdf, p. 1].\n' +
+        '- **Autonomous Agents & Foundry:** Microsoft expanded to autonomous enterprise agents via Copilot Studio and Azure AI Foundry, supporting open-weight and frontier models [Microsoft_2025_10K.pdf, p. 2].\n' +
+        '- **Targeted R&D Investment:** R&D spending rose **10.09%** to **$32,488 million** (11.53% of revenue), prioritizing Azure AI Foundry and custom silicon optimization [Microsoft_2025_10K.pdf, p. 5].',
+      citations: [
+        {
+          document_name: 'Microsoft_2025_10K.pdf',
+          page_number: 1,
+          company: 'Microsoft',
+          fiscal_year: 2025,
+          rerank_score: 0.953,
+          snippet:
+            'In fiscal year 2025 (ended June 30, 2025), Microsoft delivered $281,724 million in total revenue, growing 14.93% year-over-year...',
+        },
+        {
+          document_name: 'Microsoft_2025_10K.pdf',
+          page_number: 2,
+          company: 'Microsoft',
+          fiscal_year: 2025,
+          rerank_score: 0.758,
+          snippet:
+            'Microsoft expanded its AI stack from assistive Copilots to autonomous enterprise agents via Copilot Studio and Azure AI Foundry...',
+        },
+        {
+          document_name: 'Microsoft_2025_10K.pdf',
+          page_number: 5,
+          company: 'Microsoft',
+          fiscal_year: 2025,
+          rerank_score: 0.877,
+          snippet:
+            'Research and development investment increased 10.09% to $32,488 million (11.53% of revenue)...',
+        },
+      ],
+      metrics: {
+        total_latency_ms: 2950,
+        token_usage: { total_tokens: 4120 },
+      },
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatAnswerHtml(md) {
+      let safe = escapeHtml(md);
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(
+        /\[([A-Za-z0-9_.-]+\.pdf,\s*p\.\s*\d+)\]/g,
+        '<span class="cite-tag">[$1]</span>'
+      );
+      const lines = safe.split('\n');
+      let html = '';
+      let inList = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) {
+          if (inList) { html += '</ul>'; inList = false; }
+          continue;
+        }
+        if (line.startsWith('### ')) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<h3>${line.slice(4)}</h3>`;
+        } else if (line.startsWith('- ') || line.startsWith('* ')) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += `<li>${line.slice(2)}</li>`;
+        } else {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<p>${line}</p>`;
+        }
+      }
+      if (inList) html += '</ul>';
+      return html;
+    }
+
+    function setStatus(label, online = true) {
+      statusText.textContent = label;
+      statusBadge.classList.toggle('offline', !online);
+    }
+
+    function renderOutput(data, modeLabel) {
+      idlePane.classList.add('hidden');
+      outputPane.classList.add('active');
+      dashTitle.textContent = modeLabel;
+
+      const route = data.route || 'RAG';
+      const refused = Boolean(data.refused);
+      const routeClass = refused ? 'refused' : route.toLowerCase();
+      const totalMs = Number(data.metrics?.total_latency_ms || 0);
+      const tokens = Number(data.metrics?.token_usage?.total_tokens || 0);
+      const cites = Array.isArray(data.citations) ? data.citations : [];
+
+      outBadges.innerHTML =
+        `<span class="route-pill ${routeClass}">${refused ? 'REFUSED · GUARDRAIL' : 'ROUTE · ' + escapeHtml(route)}</span>` +
+        `<span class="meta-pill">Latency: ${(totalMs / 1000).toFixed(2)}s</span>` +
+        `<span class="meta-pill">Tokens: ${tokens}</span>` +
+        `<span class="meta-pill">Citations: ${cites.length}</span>`;
+
+      outAnswer.innerHTML = formatAnswerHtml(data.answer || 'No response returned.');
+
+      if (data.sql_query) {
+        outSqlWrap.style.display = 'block';
+        outSqlCode.textContent = data.sql_query;
+      } else {
+        outSqlWrap.style.display = 'none';
+      }
+
+      const rows = Array.isArray(data.sql_rows) ? data.sql_rows : [];
+      if (rows.length > 0) {
+        const cols = Object.keys(rows[0]);
+        let tbl = '<table class="sql-table"><thead><tr>';
+        for (const c of cols) tbl += `<th>${escapeHtml(c)}</th>`;
+        tbl += '</tr></thead><tbody>';
+        for (const r of rows) {
+          tbl += '<tr>';
+          for (const c of cols) tbl += `<td>${escapeHtml(r[c] ?? '')}</td>`;
+          tbl += '</tr>';
+        }
+        tbl += '</tbody></table>';
+        outTableWrap.innerHTML = tbl;
+        outTableWrap.style.display = 'block';
+      } else {
+        outTableWrap.style.display = 'none';
+      }
+
+      outCitations.innerHTML = '';
+      for (const cit of cites) {
+        const det = document.createElement('details');
+        det.className = 'cite-details';
+        const scoreStr = cit.rerank_score != null ? ` · score ${Number(cit.rerank_score).toFixed(3)}` : '';
+        const fyPart = Number(cit.fiscal_year) > 0 ? ` FY${escapeHtml(cit.fiscal_year)}` : '';
+        det.innerHTML =
+          `<summary><span>${escapeHtml(cit.document_name)} — Page ${escapeHtml(cit.page_number)}</span>` +
+          `<span style="color:var(--accent)">${escapeHtml(cit.company)}${fyPart}${scoreStr}</span></summary>` +
+          `<p>${escapeHtml(cit.snippet || '')}</p>`;
+        outCitations.appendChild(det);
+      }
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      const sFiles = Array.from(structuredInput.files || []);
+      const pFiles = Array.from(pdfInput.files || []);
+      if (sFiles.length + pFiles.length === 0) {
+        setStatus('Select Files First', false);
+        return;
+      }
+      if (sFiles.length + pFiles.length > 3) {
+        setStatus('Max 3 Files Allowed', false);
+        return;
+      }
+
+      const base = backendInput.value.trim().replace(/\/+$/, '');
+      const fd = new FormData();
+      for (const f of sFiles) fd.append('structured_files', f);
+      for (const f of pFiles) fd.append('pdf_files', f);
+
+      uploadBtn.disabled = true;
+      uploadBtnLabel.textContent = 'Indexing...';
+      setStatus('Uploading & Indexing...', true);
+
+      try {
+        const res = await fetch(`${base}/upload`, { method: 'POST', body: fd });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        customSession = await res.json();
+        updateSessionUi();
+        setStatus('Custom Data Ready', true);
+      } catch (err) {
+        setStatus('Upload Failed', false);
+        renderOutput(
+          {
+            route: 'RAG',
+            refused: true,
+            answer: `Upload failed: ${err.message}`,
+            citations: [],
+            sql_rows: [],
+            metrics: { total_latency_ms: 0, token_usage: { total_tokens: 0 } },
+          },
+          'Upload Error'
+        );
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtnLabel.textContent = 'Process & Index Files';
+      }
+    });
+
+    clearSessionBtn.addEventListener('click', async () => {
+      if (!customSession) return;
+      const base = backendInput.value.trim().replace(/\/+$/, '');
+      const sid = customSession.session_id;
+      try {
+        await fetch(`${base}/session/${sid}`, { method: 'DELETE' });
+      } catch {
+        // Ignore cleanup network errors
+      }
+      customSession = null;
+      structuredInput.value = '';
+      pdfInput.value = '';
+      updateSessionUi();
+      setStatus('Session Cleared', true);
+    });
+
+    sampleBtn.addEventListener('click', () => {
+      setStatus('Sample Preview', true);
+      renderOutput(SAMPLE_RESPONSE, 'Sample Output Preview');
+    });
+
+    healthBtn.addEventListener('click', async () => {
+      const base = backendInput.value.trim().replace(/\/+$/, '');
+      setStatus('Checking...', true);
+      try {
+        const res = await fetch(`${base}/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        setStatus(`Online (${json.environment || 'ok'})`, true);
+      } catch {
+        setStatus('Offline (Use Sample)', false);
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const question = questionInput.value.trim();
+      if (question.length < 3) return;
+      if (datasetMode === 'custom' && !customSession) {
+        setStatus('Upload Required', false);
+        renderOutput(
+          {
+            route: 'RAG',
+            refused: true,
+            answer:
+              'No custom dataset indexed yet. Select CSV/Excel and/or PDF files above and click **Process & Index Files** first.',
+            citations: [],
+            sql_rows: [],
+            metrics: { total_latency_ms: 0, token_usage: { total_tokens: 0 } },
+          },
+          'Upload Required'
+        );
+        return;
+      }
+
+      const base = backendInput.value.trim().replace(/\/+$/, '');
+      analyzeBtn.disabled = true;
+      analyzeLabel.textContent = 'Analyzing...';
+      setStatus('Querying API...', true);
+
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 180000);
+        const bodyPayload = { question, dataset_mode: datasetMode };
+        if (datasetMode === 'custom' && customSession) {
+          bodyPayload.session_id = customSession.session_id;
+        }
+        const res = await fetch(`${base}/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+
+        if (res.status === 410) {
+          customSession = null;
+          structuredInput.value = '';
+          pdfInput.value = '';
+          updateSessionUi();
+          setStatus('Session Expired', false);
+          renderOutput(
+            {
+              route: 'RAG',
+              refused: true,
+              answer:
+                'Your uploaded session expired because the free-tier server restarted. Please re-upload your CSV/Excel or PDF files and click **Process & Index Files**.',
+              citations: [],
+              sql_rows: [],
+              metrics: { total_latency_ms: 0, token_usage: { total_tokens: 0 } },
+            },
+            'Session Expired (410 Gone)'
+          );
+          return;
+        }
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        const data = await res.json();
+        setStatus('Live Output', true);
+        renderOutput(
+          data,
+          datasetMode === 'custom' ? 'Live Custom Dataset Output' : 'Live FastAPI Output'
+        );
+      } catch (err) {
+        setStatus('Backend Unreachable', false);
+        renderOutput(
+          {
+            route: 'RAG',
+            refused: true,
+            answer:
+              `Could not reach **${base}/query** (${err.message}).\n\n` +
+              '- Start the backend locally with `uvicorn src.api.main:app --port 8000`, or paste your Render URL above.\n' +
+              '- Click **Preview Sample Output** to inspect a recorded HYBRID output immediately.',
+            citations: [],
+            sql_rows: [],
+            metrics: { total_latency_ms: 0, token_usage: { total_tokens: 0 } },
+          },
+          'Connection Diagnostic'
+        );
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeLabel.textContent = 'Run Analysis';
+      }
+    });
+  </script>
+
+  <!-- WEBGL / THREE.JS R0.143.0 PLANET SCENE -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+    import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js';
+    import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js';
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+    const CONFIG = {
+      rimColor:'#c1faff', rimPower:2.4, nightLights:10, terrainDepth:0.33, terrainShade:1.3,
+      oceanGlint:0.45, oceanDeep:0.12, oceanFlow:3, oceanFlowSpeed:0.8, oceanFlowScale:2.1,
+      glowColor:'#3a6cff', glowIntensity:3.35, planetRadius:1.95, spin:0.03, initRotation:2.07,
+      tilt:0.37, autoRotate:0,
+      cloud1Height:1.005, cloud1Opacity:0.6, cloud1Spin:0.06,
+      cloud2Height:1.03, cloud2Opacity:0.5, cloud2Spin:0.14,
+      cloud3Height:1.075, cloud3Opacity:0.5, cloud3Spin:0.1,
+      bgColor:'#040a1e', flameColor:'#3a6cff', flameColor2:'#c1faff', flameAmt:0.15,
+      atmoColor:'#9fc4ff', atmoCount:320, atmoSize:22, atmoSpeed:0.8,
+      starColor:'#cfe0ff', starCount:1400, starSize:1.6, starFlicker:1,
+      markerColor:'#ffd27a', markerCount:60, markerSize:16, markerSpeed:0.5,
+    };
+    const LAYERS = { NONE:0, TORUS_SCENE:1, BLOOM_SCENE:2, ENTIRE_SCENE:3 };
+
+    const ASSET_BASE_URL = 'https://api.getlayers.ai/storage/v1/object/public/public/assets/ascend-d9857ad1f2';
+    const PLANET_GLB = `${ASSET_BASE_URL}/planet.glb`;
+    const PLANET_LIGHTS_GLB = `${ASSET_BASE_URL}/planet-lights.glb`;
+    const PLANET_CLOUDS_PNG = `${ASSET_BASE_URL}/planet-clouds.png`;
+
+    const Lerp = (a, b, t) => a + (b - a) * t;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    function hexToVec3(hex) {
+      const c = new THREE.Color(hex);
+      return new THREE.Vector3(c.r, c.g, c.b);
+    }
+    function sample(stops, p) {
+      if (p <= stops[0].p) return stops[0].v;
+      for (let i = 0; i < stops.length - 1; i++) {
+        const a = stops[i], b = stops[i + 1];
+        if (p <= b.p) {
+          const t = (p - a.p) / (b.p - a.p);
+          const s = t * t * (3 - 2 * t);
+          return Lerp(a.v, b.v, s);
+        }
+      }
+      return stops[stops.length - 1].v;
+    }
+
+    const SNOISE = `
+      vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+      vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+      float snoise(vec3 v){
+        const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+        vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+        vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+        vec3 x1 = x0 - i1 + 1.0 * C.xxx; vec3 x2 = x0 - i2 + 2.0 * C.xxx; vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;
+        i = mod(i, 289.0);
+        vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+        float n_ = 1.0/7.0; vec3 ns = n_ * D.wyz - D.xzx;
+        vec4 j = p - 49.0 * floor(p * ns.z *ns.z);
+        vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+        vec4 x = x_ *ns.x + ns.yyyy; vec4 y = y_ *ns.x + ns.yyyy; vec4 h = 1.0 - abs(x) - abs(y);
+        vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+        vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
+        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+        vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);
+        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+        vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0); m = m * m;
+        return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+      }
+    `;
+
+    const canvas = document.querySelector('.planet-canvas');
+    const renderer = new THREE.WebGL1Renderer({ canvas, antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.85;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 8);
+    camera.layers.enable(LAYERS.TORUS_SCENE);
+    camera.layers.enable(LAYERS.BLOOM_SCENE);
+    camera.layers.enable(LAYERS.ENTIRE_SCENE);
+    scene.add(camera);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    ambientLight.layers.set(LAYERS.ENTIRE_SCENE);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    dirLight.position.set(-4, 6, 3);
+    dirLight.layers.set(LAYERS.ENTIRE_SCENE);
+    scene.add(dirLight);
+
+    // Composers
+    const w = window.innerWidth, h = window.innerHeight;
+    const torusComposer = new EffectComposer(renderer);
+    torusComposer.renderToScreen = false;
+    torusComposer.addPass(new RenderPass(scene, camera));
+    torusComposer.addPass(new ShaderPass(GammaCorrectionShader));
+    torusComposer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.2, 0.2));
+    torusComposer.addPass(new ShaderPass(CopyShader));
+
+    const bloomComposer = new EffectComposer(renderer);
+    bloomComposer.renderToScreen = false;
+    bloomComposer.addPass(new RenderPass(scene, camera));
+    bloomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.45, 0.15));
+    bloomComposer.addPass(new ShaderPass(GammaCorrectionShader));
+
+    const FinalPass = {
+      uniforms: {
+        iTime:{value:0}, tDiffuse:{value:null}, torusTexture:{value:null}, bloomTexture:{value:null}, haloTexture:{value:null},
+        uBg:{value:hexToVec3(CONFIG.bgColor)}, uFlameA:{value:hexToVec3(CONFIG.flameColor)},
+        uFlameB:{value:hexToVec3(CONFIG.flameColor2)}, uFlameAmt:{value:CONFIG.flameAmt},
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float iTime; uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture; uniform sampler2D haloTexture;
+        uniform vec3 uBg; uniform vec3 uFlameA; uniform vec3 uFlameB; uniform float uFlameAmt;
+        varying vec2 vUv;
+        vec3 warp3d(vec3 pos, float t){ float curv=.8,a=1.9,b=0.7; pos*=2.;
+          pos.x+=curv*sin(t+a*pos.y)+t*b; pos.y+=curv*cos(t+a*pos.x);
+          pos.y+=curv*sin(t+a*pos.z)+t*b; pos.z+=curv*cos(t+a*pos.y);
+          pos.z+=curv*sin(t+a*pos.x)+t*b; pos.x+=curv*cos(t+a*pos.z);
+          return 0.5+0.5*cos(pos.xyz+vec3(1,2,4)); }
+        void main(){
+          vec2 uv = 2.*vUv - 1.;
+          vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y), iTime*1.5), vec3(1.5));
+          vec3 flame = 1.5*uFlameA*w.x; flame*=w.y; flame += uFlameB*w.z;
+          flame *= smoothstep(0.25, 1., abs(uv.y));
+          float md = smoothstep(-0.7, 1., -uv.y*uv.x); flame *= md*md;
+          vec3 bg = uBg * (1.0 - 0.4 * length(uv));
+          vec3 halo = texture2D(haloTexture, vUv).xyz;
+          gl_FragColor = vec4(bg + flame*uFlameAmt + texture2D(bloomTexture, vUv).xyz + texture2D(torusTexture, vUv).xyz + texture2D(tDiffuse, vUv).xyz + halo, 1.);
+        }`,
+    };
+
+    const finalComposer = new EffectComposer(renderer);
+    finalComposer.addPass(new RenderPass(scene, camera));
+    const finalPass = new ShaderPass(FinalPass);
+    finalPass.uniforms.bloomTexture.value = bloomComposer.renderTarget1.texture;
+    finalPass.uniforms.torusTexture.value = torusComposer.renderTarget1.texture;
+    finalComposer.addPass(finalPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.enabled = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = CONFIG.autoRotate;
+    controls.minDistance = 3.5;
+    controls.maxDistance = 16;
+    controls.target.set(0, 0, 0);
+
+    // Scroll choreography keyframes
+    const STOPS_X = [{p:0,v:0},{p:0.32,v:-3.1},{p:0.64,v:3.2},{p:1,v:0}];
+    const STOPS_Y = [{p:0,v:-4.5},{p:0.32,v:0.55},{p:0.64,v:0.45},{p:1,v:0.15}];
+    const STOPS_S = [{p:0,v:2.15},{p:0.32,v:1.0},{p:0.64,v:0.92},{p:1,v:1.12}];
+
+    const worldGroup = new THREE.Group();
+    worldGroup.position.set(STOPS_X[0].v, STOPS_Y[0].v, 0);
+    worldGroup.scale.setScalar(STOPS_S[0].v);
+    scene.add(worldGroup);
+
+    const planetGroup = new THREE.Group();
+    planetGroup.rotation.z = CONFIG.tilt;
+    worldGroup.add(planetGroup);
+
+    const cloudGroup = new THREE.Group();
+    cloudGroup.rotation.z = CONFIG.tilt;
+    cloudGroup.visible = false;
+    worldGroup.add(cloudGroup);
+
+    // Atmosphere halo billboard (soft limb aura without washing out the background)
+    const glowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uGlow: { value: hexToVec3(CONFIG.glowColor) },
+        uIntensity: { value: CONFIG.glowIntensity * 0.24 },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform vec3 uGlow; uniform float uIntensity; varying vec2 vUv;
+        void main(){
+          float d = length(vUv - 0.5) * 2.0;
+          float a = pow(clamp(1.0 - d, 0.0, 1.0), 3.6);
+          gl_FragColor = vec4(uGlow * a * uIntensity, a);
+        }`,
+    });
+    const glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat);
+    glowMesh.scale.setScalar(CONFIG.planetRadius * 1.65);
+    glowMesh.layers.set(LAYERS.BLOOM_SCENE);
+    worldGroup.add(glowMesh);
+
+    // Shared resolution uniform
+    const uRes = new THREE.Vector2(window.innerWidth, window.innerHeight);
+
+    // Ambient atmosphere motes
+    {
+      const count = CONFIG.atmoCount;
+      const pos = new Float32Array(count * 3);
+      const sizes = new Float32Array(count);
+      const seeds = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = Math.random() * 2 - 1;
+        pos[i * 3 + 1] = Math.random() * 2 - 1;
+        pos[i * 3 + 2] = Math.random() * 2 - 1;
+        sizes[i] = CONFIG.atmoSize * (0.4 + Math.random());
+        seeds[i] = Math.random() * 100;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uRes: { value: uRes },
+          uColor: { value: hexToVec3(CONFIG.atmoColor) },
+        },
+        vertexShader: `
+          attribute float size; attribute float seed; uniform float uTime; uniform vec2 uRes;
+          varying float vA;
+          vec3 warp(vec3 p, float t){ float c=0.9,a=1.9,b=0.02,s=0.05; p*=2.;
+            p.x+=c*sin(s*t+a*p.y)+t*b; p.y+=c*cos(s*t+a*p.x); p.y+=c*sin(s*t+a*p.z)+t*b;
+            p.z+=c*cos(s*t+a*p.y); p.z+=c*sin(s*t+a*p.x)+t*b; p.x+=c*cos(s*t+a*p.z);
+            return cos(p+vec3(1,2,4)); }
+          void main(){
+            vec3 v = position*4.0 + warp(position, uTime)*1.2;
+            vec4 mv = modelViewMatrix * vec4(v, 1.0);
+            float r = length(v); float farF = 1.0 - smoothstep(5.0, 6.5, r); float nearF = smoothstep(0.0, 0.5, -mv.z);
+            vA = farF * nearF;
+            gl_PointSize = size * uRes.y / 900.0 / -mv.z; gl_PointSize = max(gl_PointSize, 1.0);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform vec3 uColor; varying float vA;
+          void main(){ vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
+            float tex = smoothstep(0.5, 0.0, l); gl_FragColor = vec4(uColor * tex, tex * vA * 0.55); }`,
+      });
+      const motes = new THREE.Points(geo, mat);
+      motes.frustumCulled = false;
+      motes.layers.set(LAYERS.ENTIRE_SCENE);
+      motes.onBeforeRender = () => {
+        const perfNow = performance.now() * 0.001;
+        mat.uniforms.uTime.value = perfNow * CONFIG.atmoSpeed * 8;
+        finalPass.uniforms.iTime.value = perfNow;
+        motes.position.copy(camera.position);
+      };
+      scene.add(motes);
+    }
+
+    // Starfield on sphere r = 90
+    let starTime = 0;
+    const starMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uSize: { value: CONFIG.starSize },
+        uFlicker: { value: CONFIG.starFlicker },
+        uColor: { value: hexToVec3(CONFIG.starColor) },
+        uRes: { value: uRes },
+      },
+      vertexShader: `
+        attribute float seed; attribute float bright;
+        uniform float uTime; uniform float uSize; uniform float uFlicker; uniform vec2 uRes;
+        varying float vTw;
+        void main(){
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float tw = 0.6 + 0.4 * sin(uTime * uFlicker + seed);
+          vTw = bright * tw;
+          gl_PointSize = max(uSize * uRes.y / 900.0 * (90.0 / max(-mv.z, 1.0)), 1.0);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uColor; varying float vTw;
+        void main(){
+          vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
+          float core = smoothstep(0.5, 0.0, l);
+          gl_FragColor = vec4(uColor, core * vTw);
+        }`,
+    });
+    {
+      const count = CONFIG.starCount;
+      const pos = new Float32Array(count * 3);
+      const seeds = new Float32Array(count);
+      const brights = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const u = Math.random();
+        const v = Math.random();
+        const theta = 2 * Math.PI * u;
+        const phi = Math.acos(2 * v - 1);
+        pos[i * 3] = 90 * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = 90 * Math.sin(phi) * Math.sin(theta);
+        pos[i * 3 + 2] = 90 * Math.cos(phi);
+        seeds[i] = Math.random() * 100;
+        brights[i] = 0.35 + Math.random() * 0.65;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
+      geo.setAttribute('bright', new THREE.BufferAttribute(brights, 1));
+      const stars = new THREE.Points(geo, starMat);
+      stars.frustumCulled = false;
+      stars.layers.set(LAYERS.ENTIRE_SCENE);
+      scene.add(stars);
+    }
+
+    // Cloud shells (3 layers)
+    let cloudTime = 0;
+    const cloudLayers = [
+      { hKey: 'cloud1Height', oKey: 'cloud1Opacity', sKey: 'cloud1Spin', ry: 0.0, phase: 0.0 },
+      { hKey: 'cloud2Height', oKey: 'cloud2Opacity', sKey: 'cloud2Spin', ry: 2.2, phase: 13.0 },
+      { hKey: 'cloud3Height', oKey: 'cloud3Opacity', sKey: 'cloud3Spin', ry: 4.3, phase: 27.0 },
+    ];
+    const cloudMeshes = [];
+    const texLoader = new THREE.TextureLoader();
+    texLoader.setCrossOrigin('anonymous');
+    texLoader.load(PLANET_CLOUDS_PNG, (tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 5);
+      for (const layer of cloudLayers) {
+        const mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+        });
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = { value: 0 };
+          shader.uniforms.noiseScale = { value: 20.0 };
+          shader.uniforms.uSpeedX = { value: 1.0 };
+          shader.uniforms.uSpeedY = { value: 2.0 };
+          shader.uniforms.uSpeedZ = { value: 2.0 };
+          shader.uniforms.uOpacity = { value: CONFIG[layer.oKey] };
+          shader.uniforms.uPhase = { value: layer.phase };
+          mat.userData.shader = shader;
+
+          shader.vertexShader = 'varying vec2 vCloudUv;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            'void main() {',
+            'void main() {\n  vCloudUv = uv;'
+          );
+          shader.fragmentShader =
+            `uniform float uTime; uniform float noiseScale; uniform float uSpeedX; uniform float uSpeedY; uniform float uSpeedZ; uniform float uOpacity; uniform float uPhase; varying vec2 vCloudUv;\n${SNOISE}\n` +
+            shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            `#include <dithering_fragment>
+            gl_FragColor.rgb = vec3(1.0);
+            float cloudNoise = snoise(vec3(vCloudUv.x * noiseScale + uTime * uSpeedX + uPhase, vCloudUv.y * noiseScale - uTime * uSpeedY + uPhase, uTime * uSpeedZ + uPhase));
+            float cloudNdv = max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0);
+            float cloudEdge = pow(1.0 - cloudNdv, 3.0);
+            float cloudMod = mix(cloudNoise, 1.0, cloudEdge);
+            float cloudNdl = dot(normalize(vNormal), normalize(vec3(-0.9, 0.18, 0.4)));
+            float cloudDay = 1.0 - smoothstep(0.30, -0.30, cloudNdl) * 0.9;
+            gl_FragColor.a *= cloudMod * uOpacity * cloudDay;`
+          );
+        };
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(CONFIG.planetRadius * CONFIG[layer.hKey], 64, 64),
+          mat
+        );
+        mesh.rotation.y = layer.ry;
+        mesh.renderOrder = 2;
+        mesh.layers.set(LAYERS.ENTIRE_SCENE);
+        cloudGroup.add(mesh);
+        cloudMeshes.push({ mesh, mat, sKey: layer.sKey });
+      }
+    });
+
+    // Planet + night lights + land markers
+    let planetTime = 0;
+    let markerTime = 0;
+    let planetMat = null;
+    let markerMat = null;
+    let planetLoaded = false;
+    let entryElapsed = 0;
+    const ENTRY_DUR = 1.9;
+    const ENTRY_START_Y = -6.5;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) entryElapsed = ENTRY_DUR;
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.5/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function findFirstMesh(root) {
+      let found = null;
+      root.traverse((obj) => {
+        if (!found && obj.isMesh) found = obj;
+      });
+      return found;
+    }
+
+    function addLandMarkers(planetMesh, mapTex) {
+      const geo = planetMesh.geometry;
+      const posAttr = geo.attributes.position;
+      const uvAttr = geo.attributes.uv;
+      if (!posAttr || !uvAttr) return;
+
+      let imgData = null;
+      let imgW = 0, imgH = 0;
+      try {
+        const img = mapTex?.image;
+        if (img) {
+          imgW = img.width || img.naturalWidth;
+          imgH = img.height || img.naturalHeight;
+          const off = document.createElement('canvas');
+          off.width = imgW;
+          off.height = imgH;
+          const ctx = off.getContext('2d');
+          ctx.drawImage(img, 0, 0, imgW, imgH);
+          imgData = ctx.getImageData(0, 0, imgW, imgH).data;
+        }
+      } catch {
+        imgData = null;
+      }
+
+      const index = geo.index;
+      const triCount = index ? index.count / 3 : posAttr.count / 3;
+      const cumArea = new Float32Array(triCount);
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const ab = new THREE.Vector3(), ac = new THREE.Vector3(), crossV = new THREE.Vector3();
+      let totalArea = 0;
+
+      for (let t = 0; t < triCount; t++) {
+        const i0 = index ? index.getX(t * 3) : t * 3;
+        const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+        const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+        a.fromBufferAttribute(posAttr, i0);
+        b.fromBufferAttribute(posAttr, i1);
+        c.fromBufferAttribute(posAttr, i2);
+        ab.subVectors(b, a);
+        ac.subVectors(c, a);
+        crossV.crossVectors(ab, ac);
+        totalArea += 0.5 * crossV.length();
+        cumArea[t] = totalArea;
+      }
+
+      const pts = [];
+      const seeds = [];
+      const uv0 = new THREE.Vector2(), uv1 = new THREE.Vector2(), uv2 = new THREE.Vector2();
+      let attempts = 0;
+      while (pts.length < CONFIG.markerCount && attempts < CONFIG.markerCount * 40) {
+        attempts++;
+        const r = Math.random() * totalArea;
+        let lo = 0, hi = triCount - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (cumArea[mid] < r) lo = mid + 1;
+          else hi = mid;
+        }
+        const i0 = index ? index.getX(lo * 3) : lo * 3;
+        const i1 = index ? index.getX(lo * 3 + 1) : lo * 3 + 1;
+        const i2 = index ? index.getX(lo * 3 + 2) : lo * 3 + 2;
+
+        let r1 = Math.random(), r2 = Math.random();
+        if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+        const r0 = 1 - r1 - r2;
+
+        uv0.fromBufferAttribute(uvAttr, i0);
+        uv1.fromBufferAttribute(uvAttr, i1);
+        uv2.fromBufferAttribute(uvAttr, i2);
+        const u = clamp(r0 * uv0.x + r1 * uv1.x + r2 * uv2.x, 0, 1);
+        const v = clamp(r0 * uv0.y + r1 * uv1.y + r2 * uv2.y, 0, 1);
+
+        if (imgData) {
+          const px = Math.min(imgW - 1, Math.floor(u * imgW));
+          const py = Math.min(imgH - 1, Math.floor((1 - v) * imgH));
+          const idx = (py * imgW + px) * 4;
+          const cr = imgData[idx], cg = imgData[idx + 1], cb = imgData[idx + 2];
+          if (cb > cr + 6 && cb > cg + 6) continue; // reject ocean
+        }
+
+        a.fromBufferAttribute(posAttr, i0);
+        b.fromBufferAttribute(posAttr, i1);
+        c.fromBufferAttribute(posAttr, i2);
+        const p = new THREE.Vector3()
+          .addScaledVector(a, r0)
+          .addScaledVector(b, r1)
+          .addScaledVector(c, r2)
+          .multiplyScalar(1.012);
+        pts.push(p.x, p.y, p.z);
+        seeds.push(Math.random());
+      }
+
+      const mGeo = new THREE.BufferGeometry();
+      mGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      mGeo.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 1));
+      markerMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: hexToVec3(CONFIG.markerColor) },
+          uSize: { value: CONFIG.markerSize },
+          uSpeed: { value: CONFIG.markerSpeed },
+          uRes: { value: uRes },
+        },
+        vertexShader: `
+          attribute float seed; uniform float uSize; uniform vec2 uRes;
+          varying float vSeed; varying float vFade;
+          void main(){
+            vSeed = seed;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vec3 vn = normalize(normalMatrix * normalize(position));
+            vec3 vd = normalize(-mv.xyz);
+            vFade = smoothstep(0.15, 0.5, dot(vn, vd));
+            gl_PointSize = max(uSize * uRes.y / 900.0 * (7.0 / max(-mv.z, 1.0)), 2.0);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform vec3 uColor; uniform float uTime; uniform float uSpeed;
+          varying float vSeed; varying float vFade;
+          void main(){
+            if (vFade <= 0.001) discard;
+            vec2 p = gl_PointCoord - 0.5;
+            float d = length(p) * 2.0;
+            if (d > 1.0) discard;
+            float core = smoothstep(0.30, 0.0, d) * 1.2;
+            float ph = fract(uTime * uSpeed + vSeed);
+            float ring = smoothstep(0.07, 0.0, abs(d - ph)) * (1.0 - ph);
+            gl_FragColor = vec4(uColor, clamp(core + ring, 0.0, 1.0) * vFade);
+          }`,
+      });
+      const markerPts = new THREE.Points(mGeo, markerMat);
+      markerPts.layers.set(LAYERS.BLOOM_SCENE);
+      planetMesh.add(markerPts);
+    }
+
+    gltfLoader.load(PLANET_LIGHTS_GLB, (lightsGltf) => {
+      const lightsMesh = findFirstMesh(lightsGltf.scene);
+      const nightTex = lightsMesh?.material?.map || null;
+
+      gltfLoader.load(PLANET_GLB, (planetGltf) => {
+        const mesh = findFirstMesh(planetGltf.scene);
+        if (!mesh) return;
+        mesh.geometry.computeBoundingSphere();
+        const rawRadius = mesh.geometry.boundingSphere.radius || 1;
+        mesh.scale.setScalar(CONFIG.planetRadius / rawRadius);
+
+        const mat = mesh.material.clone();
+        mat.metalness = 0;
+        mat.roughness = 1;
+        mat.envMapIntensity = 0;
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.time = { value: 0 };
+          shader.uniforms.noiseScale = { value: 30.0 };
+          shader.uniforms.speedX = { value: 1.5 };
+          shader.uniforms.speedY = { value: 2.0 };
+          shader.uniforms.speedZ = { value: 2.5 };
+          shader.uniforms.rimColor = { value: hexToVec3(CONFIG.rimColor) };
+          shader.uniforms.rimPower = { value: CONFIG.rimPower };
+          shader.uniforms.nightBlendTexture = { value: nightTex };
+          shader.uniforms.nightLights = { value: CONFIG.nightLights };
+          shader.uniforms.terrainDepth = { value: CONFIG.terrainDepth };
+          shader.uniforms.terrainShade = { value: CONFIG.terrainShade };
+          shader.uniforms.oceanGlint = { value: CONFIG.oceanGlint };
+          shader.uniforms.oceanDeep = { value: CONFIG.oceanDeep };
+          shader.uniforms.oceanFlow = { value: CONFIG.oceanFlow };
+          shader.uniforms.oceanFlowSpeed = { value: CONFIG.oceanFlowSpeed };
+          shader.uniforms.oceanFlowScale = { value: CONFIG.oceanFlowScale };
+          planetMat = shader;
+
+          shader.vertexShader = 'varying vec2 vCustomUv;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            'void main() {',
+            'void main() {\n  vCustomUv = uv;'
+          );
+          shader.fragmentShader =
+            `uniform float time; uniform float noiseScale; uniform float speedX; uniform float speedY; uniform float speedZ;
+             uniform vec3 rimColor; uniform float rimPower; uniform sampler2D nightBlendTexture; uniform float nightLights;
+             uniform float terrainDepth; uniform float terrainShade; uniform float oceanGlint; uniform float oceanDeep;
+             uniform float oceanFlow; uniform float oceanFlowSpeed; uniform float oceanFlowScale;
+             varying vec2 vCustomUv;\n${SNOISE}\n` + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            `#include <dithering_fragment>
+            vec3 normalizedNormal = normalize(vNormal);
+            vec3 viewDir = normalize(vViewPosition);
+            float rim = 1.0 - max(dot(viewDir, normalizedNormal), 0.0);
+            rim = pow(rim, rimPower); rim = pow(rim, 1.5); rim *= 0.48;
+            vec3 currentColor = gl_FragColor.rgb;
+            float blueDom = currentColor.b - max(currentColor.r, currentColor.g);
+            float waterMask = clamp(smoothstep(-0.005, 0.03, blueDom), 0.0, 1.0);
+            float shimmer = snoise(vec3(vCustomUv.x * noiseScale + time * speedX, vCustomUv.y * noiseScale - time * speedY, time * speedZ));
+            gl_FragColor.rgb += waterMask * shimmer * 0.025;
+            float fT = time * oceanFlowSpeed * 4.0;
+            float fS = 4.0 * oceanFlowScale;
+            float warp = snoise(vec3(vCustomUv.x * fS - fT * 0.5, vCustomUv.y * fS + fT * 0.4, fT * 0.5));
+            float flow = snoise(vec3(vCustomUv.x * fS * 2.0 + fT * 0.6 + warp, vCustomUv.y * fS * 2.0 - fT * 0.5, fT * 0.7));
+            flow = warp * 0.6 + flow * 0.4;
+            gl_FragColor.rgb += waterMask * flow * 0.12 * oceanFlow;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.01, 0.06, 0.16), waterMask * oceanDeep);
+            vec3 finalColor = mix(gl_FragColor.rgb, rimColor, rim);
+            gl_FragColor = vec4(finalColor, 1.0);
+            vec3 surfPos = -vViewPosition;
+            float terrH = dot(texture2D(map, vCustomUv).rgb, vec3(0.299, 0.587, 0.114));
+            vec3 sigX = dFdx(surfPos), sigY = dFdy(surfPos);
+            vec3 vR1 = cross(sigY, normalizedNormal), vR2 = cross(normalizedNormal, sigX);
+            float fDet = dot(sigX, vR1);
+            vec3 vGrad = sign(fDet) * (dFdx(terrH) * vR1 + dFdy(terrH) * vR2);
+            vec3 bumpedNormal = normalize(abs(fDet) * normalizedNormal - terrainDepth * vGrad);
+            vec3 shadeNormal = mix(bumpedNormal, normalizedNormal, waterMask);
+            vec3 cityLights = texture2D(nightBlendTexture, vCustomUv).rgb * gl_FragColor.rgb * nightLights;
+            vec3 viewSunDir = normalize(vec3(-0.9, 0.18, 0.4));
+            float ndl = dot(normalizedNormal, viewSunDir);
+            float dayAmt = smoothstep(-0.05, 0.35, ndl);
+            float relief = dot(shadeNormal, viewSunDir) - ndl;
+            gl_FragColor.rgb *= clamp(1.0 + relief * terrainShade * dayAmt, 0.55, 1.6);
+            float nightFactor  = smoothstep(0.18, -0.30, ndl);
+            float lightsFactor = smoothstep(0.30, -0.35, ndl);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.08, nightFactor);
+            gl_FragColor.rgb += cityLights * lightsFactor;
+            vec3 halfDir = normalize(viewSunDir + viewDir);
+            float ripple = snoise(vec3(vCustomUv * 240.0, time * 4.0));
+            float ndh = max(dot(normalizedNormal, halfDir) + ripple * 0.02, 0.0);
+            float glint = pow(ndh, 140.0);
+            gl_FragColor.rgb += glint * waterMask * dayAmt * oceanGlint * vec3(1.0, 0.97, 0.88);`
+          );
+        };
+
+        mesh.material = mat;
+        mesh.layers.set(LAYERS.ENTIRE_SCENE);
+        planetGroup.add(mesh);
+        addLandMarkers(mesh, mat.map);
+        cloudGroup.visible = true;
+        planetLoaded = true;
+      });
+    });
+
+    // Resize handling
+    window.addEventListener('resize', () => {
+      const rw = window.innerWidth, rh = window.innerHeight;
+      camera.aspect = rw / rh;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(rw, rh);
+      torusComposer.setPixelRatio(window.devicePixelRatio);
+      torusComposer.setSize(rw, rh);
+      bloomComposer.setPixelRatio(window.devicePixelRatio);
+      bloomComposer.setSize(rw, rh);
+      finalComposer.setPixelRatio(window.devicePixelRatio);
+      finalComposer.setSize(rw, rh);
+      uRes.set(rw, rh);
+    });
+
+    // Animation loop
+    let lastTime = performance.now();
+    let curP = 0;
+    let curX = STOPS_X[0].v;
+    let curY = STOPS_Y[0].v;
+    let curS = STOPS_S[0].v;
+    let spinPhase = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+
+      planetTime += dt / 12;
+      cloudTime += dt / 20;
+      starTime += dt;
+      markerTime += dt;
+      spinPhase += dt * CONFIG.spin;
+
+      if (planetMat) planetMat.uniforms.time.value = planetTime;
+      if (markerMat) markerMat.uniforms.uTime.value = markerTime;
+      starMat.uniforms.uTime.value = starTime;
+
+      for (const cm of cloudMeshes) {
+        if (cm.mat.userData.shader) cm.mat.userData.shader.uniforms.uTime.value = cloudTime;
+        cm.mesh.rotation.y += dt * CONFIG[cm.sKey];
+      }
+
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pTarget = clamp(window.scrollY / maxScroll, 0, 1);
+      curP += (pTarget - curP) * Math.min(1, dt * 4.5);
+
+      const sideScale = clamp(window.innerWidth / 1200, 0.5, 1);
+      const k = Math.min(1, dt * 3.2);
+      curX += (sample(STOPS_X, curP) * sideScale - curX) * k;
+      curY += (sample(STOPS_Y, curP) - curY) * k;
+      curS += (sample(STOPS_S, curP) - curS) * k;
+
+      let entryY = ENTRY_START_Y;
+      if (planetLoaded) {
+        entryElapsed = Math.min(ENTRY_DUR, entryElapsed + dt);
+        const t = clamp(entryElapsed / ENTRY_DUR, 0, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        entryY = Lerp(ENTRY_START_Y, 0, eased);
+      }
+
+      worldGroup.position.set(curX, curY + entryY, 0);
+      worldGroup.scale.setScalar(curS);
+      planetGroup.rotation.y = CONFIG.initRotation + spinPhase + curP * Math.PI * 1.6;
+      cloudGroup.rotation.y = planetGroup.rotation.y;
+
+      glowMesh.quaternion.copy(camera.quaternion);
+      controls.update();
+
+      camera.layers.set(LAYERS.TORUS_SCENE);
+      torusComposer.render();
+      finalPass.uniforms.torusTexture.value = torusComposer.readBuffer.texture;
+
+      camera.layers.set(LAYERS.BLOOM_SCENE);
+      bloomComposer.render();
+      finalPass.uniforms.bloomTexture.value = bloomComposer.readBuffer.texture;
+
+      camera.layers.set(LAYERS.ENTIRE_SCENE);
+      finalComposer.render();
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
