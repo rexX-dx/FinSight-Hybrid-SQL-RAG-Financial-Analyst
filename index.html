@@ -1803,15 +1803,21 @@
       renderPresets();
     }
 
+    const DEFAULT_QUESTION =
+      'How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?';
+
     function setDatasetMode(mode) {
       datasetMode = mode;
       modeDefaultBtn.classList.toggle('active', mode === 'default');
       modeCustomBtn.classList.toggle('active', mode === 'custom');
       uploadPanel.classList.toggle('active', mode === 'custom');
-      questionInput.placeholder =
-        mode === 'default'
-          ? 'e.g., How much did Microsoft revenue grow in FY2025 and what drove its cloud and AI growth?'
-          : 'e.g., Ask a question about your uploaded CSV/Excel tables or PDF documents...';
+      if (mode === 'default') {
+        questionInput.value = DEFAULT_QUESTION;
+        questionInput.placeholder = DEFAULT_QUESTION;
+      } else {
+        questionInput.value = '';
+        questionInput.placeholder = 'Ask Anything';
+      }
       renderPresets();
     }
 
