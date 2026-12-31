@@ -231,6 +231,8 @@
     }
 
     .nav {
+      position: relative;
+      z-index: 20;
       width: 100%;
       max-width: var(--maxw);
       margin: 0 auto;
@@ -274,6 +276,8 @@
     }
 
     .hero-inner {
+      position: relative;
+      z-index: 1;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -1290,7 +1294,7 @@
               <path d="m12 5 7 7-7 7" />
             </svg>
           </a>
-          <a href="#features" class="btn btn-outline">Explore Architecture</a>
+          <a href="./architecture.html" class="btn btn-outline">Explore Architecture</a>
         </div>
       </div>
 
@@ -1629,14 +1633,15 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const revealEls = document.querySelectorAll('[data-reveal]');
 
+    let lenisInstance = null;
     if (reducedMotion) {
       revealEls.forEach((el) => el.classList.add('in'));
     } else {
       import('https://unpkg.com/lenis@1.3.23/dist/lenis.mjs')
         .then(({ default: Lenis }) => {
-          const lenis = new Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.5 });
+          lenisInstance = new Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.5 });
           function raf(time) {
-            lenis.raf(time);
+            lenisInstance.raf(time);
             requestAnimationFrame(raf);
           }
           requestAnimationFrame(raf);
@@ -1658,6 +1663,22 @@
       );
       revealEls.forEach((el) => io.observe(el));
     }
+
+    // Ensure every in-page nav/CTA anchor scrolls reliably with or without Lenis
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener('click', (e) => {
+        const href = anchor.getAttribute('href');
+        if (!href || href === '#') return;
+        const target = document.querySelector(href);
+        if (!target) return;
+        e.preventDefault();
+        if (lenisInstance) {
+          lenisInstance.scrollTo(target, { duration: 1.0 });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
 
     // --- Interactive FinSight Input & Output (Default + Custom Upload Modes) ---
     const form = document.getElementById('analystForm');
