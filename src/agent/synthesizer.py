@@ -213,21 +213,27 @@ class CitationSynthesizer:
                 config=types.GenerateContentConfig(
                     system_instruction=_SYNTH_SYSTEM_PROMPT,
                     temperature=0.1,
+                    max_output_tokens=1024,
                 ),
             )
 
         primary_model = self.settings.gemini_synth_model
         fallback_model = self.settings.gemini_synth_fallback_model
+        has_distinct_fallback = bool(fallback_model and fallback_model != primary_model)
         try:
+            # Fail fast on primary when a distinct fast fallback model is configured
             response = call_with_retry(
-                lambda: _call(primary_model), operation="gemini_synthesizer"
+                lambda: _call(primary_model),
+                operation="gemini_synthesizer",
+                max_retries=0 if has_distinct_fallback else None,
             )
         except Exception as exc:
-            if fallback_model and fallback_model != primary_model and (
+            if has_distinct_fallback and (
                 is_transient_api_error(exc)
                 or "resource_exhausted" in str(exc).lower()
                 or "429" in str(exc)
                 or "503" in str(exc)
+                or "timeout" in str(exc).lower()
             ):
                 logger.warning(
                     "Primary synthesizer '%s' failed (%s); falling back to '%s'.",

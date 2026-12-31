@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import json
 import logging
 from pathlib import Path
 import threading
+import time
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any
@@ -64,6 +66,54 @@ def _configure_logging(level: str) -> None:
 
 logger = logging.getLogger("finsight.api")
 _pipeline_lock = threading.Lock()
+_cache_lock = threading.Lock()
+_query_cache: OrderedDict[tuple[str, str, str], tuple[float, AnalystResponse]] = OrderedDict()
+
+
+def _normalize_cache_key(
+    dataset_mode: DatasetMode, session_id: str | None, question: str
+) -> tuple[str, str, str]:
+    normalized_q = " ".join(question.lower().split())
+    return (dataset_mode, session_id or "default", normalized_q)
+
+
+def _cache_get(key: tuple[str, str, str], ttl_seconds: int) -> AnalystResponse | None:
+    if ttl_seconds <= 0:
+        return None
+    now = time.monotonic()
+    with _cache_lock:
+        entry = _query_cache.get(key)
+        if entry is None:
+            return None
+        expires_at, response = entry
+        if now >= expires_at:
+            _query_cache.pop(key, None)
+            return None
+        _query_cache.move_to_end(key)
+        return response
+
+
+def _cache_set(
+    key: tuple[str, str, str],
+    response: AnalystResponse,
+    ttl_seconds: int,
+    max_entries: int,
+) -> None:
+    if ttl_seconds <= 0 or max_entries <= 0:
+        return
+    expires_at = time.monotonic() + ttl_seconds
+    with _cache_lock:
+        _query_cache[key] = (expires_at, response)
+        _query_cache.move_to_end(key)
+        while len(_query_cache) > max_entries:
+            _query_cache.popitem(last=False)
+
+
+def _cache_purge_session(session_id: str) -> None:
+    with _cache_lock:
+        stale_keys = [k for k in _query_cache if k[1] == session_id]
+        for k in stale_keys:
+            _query_cache.pop(k, None)
 
 
 class QueryRequest(BaseModel):
@@ -353,6 +403,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         deleted_sqlite = await run_in_threadpool(delete_session_files, clean_id, cfg)
+        _cache_purge_session(clean_id)
         deleted_vectors = 0
         try:
             pipeline = await run_in_threadpool(_get_or_init_pipeline, request.app)
@@ -420,11 +471,29 @@ def create_app() -> FastAPI:
             db_ro_uri = session_info.db_ro_uri if has_sql else None
             pdf_names = session_info.pdf_names
 
+        clean_question = payload.question.strip()
+        cache_key = _normalize_cache_key(
+            payload.dataset_mode, clean_session_id, clean_question
+        )
+        cached = _cache_get(cache_key, cfg.query_cache_ttl_seconds)
+        if cached is not None:
+            logger.info(
+                "query_cache_hit",
+                extra={
+                    "structured": {
+                        "request_id": request_id,
+                        "dataset_mode": payload.dataset_mode,
+                        "route": cached.route,
+                    }
+                },
+            )
+            return cached
+
         try:
             pipeline = await run_in_threadpool(_get_or_init_pipeline, request.app)
             result = await run_in_threadpool(
                 pipeline.answer_question,
-                payload.question.strip(),
+                clean_question,
                 dataset_mode=payload.dataset_mode,
                 session_id=clean_session_id,
                 db_ro_uri=db_ro_uri,
@@ -469,6 +538,12 @@ def create_app() -> FastAPI:
                     "citations_count": len(result.citations),
                 }
             },
+        )
+        _cache_set(
+            cache_key,
+            result,
+            cfg.query_cache_ttl_seconds,
+            cfg.query_cache_max_entries,
         )
         return result
 

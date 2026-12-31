@@ -50,17 +50,24 @@ def is_transient_api_error(exc: BaseException) -> bool:
     )
 
 
-def call_with_retry(fn: Callable[[], T], *, operation: str = "api_call") -> T:
+def call_with_retry(
+    fn: Callable[[], T],
+    *,
+    operation: str = "api_call",
+    max_retries: int | None = None,
+    max_wait_seconds: float = 8.0,
+) -> T:
     """Execute `fn` with exponential backoff + jitter on HTTP 429 / transient errors."""
     settings = get_settings()
-    attempts = settings.max_retries + 1
+    retries = settings.max_retries if max_retries is None else max(0, max_retries)
+    attempts = retries + 1
 
     retrying = retry(
         reraise=True,
         stop=stop_after_attempt(attempts),
         wait=wait_exponential_jitter(
             initial=settings.retry_base_delay_seconds,
-            max=30.0,
+            max=max_wait_seconds,
         ),
         retry=retry_if_exception(is_transient_api_error),
         before_sleep=before_sleep_log(logger, logging.WARNING),

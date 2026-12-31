@@ -30,10 +30,11 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_router_model: str = "gemini-3.5-flash-lite"
     gemini_sql_model: str = "gemini-3.5-flash-lite"
-    gemini_synth_model: str = "gemini-4-hydrogen"
+    gemini_synth_model: str = "gemini-3.5-flash-lite"
     gemini_synth_fallback_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = Field(default=768, ge=128, le=3072)
+    llm_timeout_seconds: int = Field(default=45, ge=5, le=180)
 
     # Weaviate Cloud
     weaviate_url: str = ""
@@ -46,7 +47,7 @@ class Settings(BaseSettings):
     cohere_rerank_model: str = "rerank-v3.5"
 
     # Retrieval & Guardrail thresholds
-    prefetch_top_k: int = Field(default=20, ge=5, le=100)
+    prefetch_top_k: int = Field(default=12, ge=5, le=100)
     rerank_top_n: int = Field(default=5, ge=1, le=20)
     rerank_score_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
 
@@ -63,8 +64,10 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     cors_origins: str = "https://rexx-dx.github.io,http://localhost:8501,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500,http://localhost:8000,null"
     cors_origin_regex: str = r"https://.*\.(streamlit\.app|github\.io)"
-    max_retries: int = Field(default=4, ge=0, le=10)
-    retry_base_delay_seconds: float = Field(default=1.5, gt=0.0, le=30.0)
+    max_retries: int = Field(default=2, ge=0, le=10)
+    retry_base_delay_seconds: float = Field(default=0.8, gt=0.0, le=30.0)
+    query_cache_ttl_seconds: int = Field(default=300, ge=0, le=3600)
+    query_cache_max_entries: int = Field(default=64, ge=0, le=512)
 
     # Frontend client config
     backend_url: str = "http://localhost:8000"

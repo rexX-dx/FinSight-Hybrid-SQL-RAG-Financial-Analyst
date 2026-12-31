@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import sys
 import time
 
 from google import genai
+from google.genai import types
 
 from src.agent.router import QueryRouter
 from src.agent.synthesizer import CitationSynthesizer
@@ -33,7 +35,13 @@ class FinSightPipeline:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
         self.settings.validate_required_secrets(require_cohere=True)
-        self.genai_client = genai.Client(api_key=self.settings.gemini_api_key)
+        # Bound per-request Gemini HTTP latency (milliseconds) so hung calls fail fast.
+        self.genai_client = genai.Client(
+            api_key=self.settings.gemini_api_key,
+            http_options=types.HttpOptions(
+                timeout=self.settings.llm_timeout_seconds * 1000
+            ),
+        )
         self.router = QueryRouter(self.settings, self.genai_client)
         self.retriever = WeaviateHybridRetriever(self.settings, self.genai_client)
         self.reranker = CohereReranker(self.settings)
@@ -97,9 +105,11 @@ class FinSightPipeline:
         rerank_latency_ms = 0.0
 
         if decision.in_scope:
-            # 2. Structured SQL Execution (for SQL or HYBRID)
-            if decision.route in ("SQL", "HYBRID") and has_sql:
-                sql_result = run_text_to_sql(
+            need_sql = decision.route in ("SQL", "HYBRID") and has_sql
+            need_rag = decision.route in ("RAG", "HYBRID") and has_rag
+
+            def _exec_sql() -> SQLResult:
+                return run_text_to_sql(
                     question,
                     companies=decision.companies if dataset_mode == "default" else None,
                     fiscal_years=decision.fiscal_years if dataset_mode == "default" else None,
@@ -109,10 +119,10 @@ class FinSightPipeline:
                     genai_client=self.genai_client,
                     settings=self.settings,
                 )
-                total_tokens = total_tokens + sql_result.token_usage
 
-            # 3. Unstructured Retrieval + Reranking (for RAG or HYBRID)
-            if decision.route in ("RAG", "HYBRID") and has_rag:
+            def _exec_rag() -> tuple[list[RetrievedChunk], float, float]:
+                ret_ms = 0.0
+                rr_ms = 0.0
                 ret_start = time.perf_counter()
                 effective_prefetch = prefetch_top_k or self.settings.prefetch_top_k
                 raw_chunks = self.retriever.search(
@@ -123,9 +133,7 @@ class FinSightPipeline:
                     top_k=effective_prefetch,
                     alpha=hybrid_alpha,
                 )
-                retrieval_latency_ms = round(
-                    (time.perf_counter() - ret_start) * 1000.0, 2
-                )
+                ret_ms = round((time.perf_counter() - ret_start) * 1000.0, 2)
 
                 # Metadata fallback in default mode if strict year filter returned nothing
                 if not raw_chunks and dataset_mode == "default" and decision.fiscal_years:
@@ -138,24 +146,35 @@ class FinSightPipeline:
                         top_k=effective_prefetch,
                         alpha=hybrid_alpha,
                     )
-                    retrieval_latency_ms = round(
-                        retrieval_latency_ms
-                        + (time.perf_counter() - ret_fb_start) * 1000.0,
-                        2,
+                    ret_ms = round(
+                        ret_ms + (time.perf_counter() - ret_fb_start) * 1000.0, 2
                     )
 
                 if use_reranker and raw_chunks:
                     rr_start = time.perf_counter()
-                    final_chunks = self.reranker.rerank(
+                    reranked = self.reranker.rerank(
                         question,
                         raw_chunks,
                         top_n=rerank_top_n or self.settings.rerank_top_n,
                     )
-                    rerank_latency_ms = round(
-                        (time.perf_counter() - rr_start) * 1000.0, 2
-                    )
+                    rr_ms = round((time.perf_counter() - rr_start) * 1000.0, 2)
                 else:
-                    final_chunks = raw_chunks[: (rerank_top_n or self.settings.rerank_top_n)]
+                    reranked = raw_chunks[: (rerank_top_n or self.settings.rerank_top_n)]
+                return reranked, ret_ms, rr_ms
+
+            # 2 & 3. Run SQL and RAG in parallel for HYBRID queries
+            if need_sql and need_rag:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    sql_future = pool.submit(_exec_sql)
+                    rag_future = pool.submit(_exec_rag)
+                    sql_result = sql_future.result()
+                    final_chunks, retrieval_latency_ms, rerank_latency_ms = rag_future.result()
+                total_tokens = total_tokens + sql_result.token_usage
+            elif need_sql:
+                sql_result = _exec_sql()
+                total_tokens = total_tokens + sql_result.token_usage
+            elif need_rag:
+                final_chunks, retrieval_latency_ms, rerank_latency_ms = _exec_rag()
 
         # 4. Grounded Synthesis & Guardrail Enforcement
         synth = self.synthesizer.synthesize(

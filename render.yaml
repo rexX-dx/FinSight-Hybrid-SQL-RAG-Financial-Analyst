@@ -18,13 +18,15 @@ services:
       - key: GEMINI_SQL_MODEL
         value: gemini-3.5-flash-lite
       - key: GEMINI_SYNTH_MODEL
-        value: gemini-4-hydrogen
+        value: gemini-3.5-flash-lite
       - key: GEMINI_SYNTH_FALLBACK_MODEL
         value: gemini-3.5-flash-lite
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-2
       - key: EMBEDDING_DIMENSIONS
         value: "768"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "45"
       - key: WEAVIATE_URL
         sync: false
       - key: WEAVIATE_API_KEY
@@ -38,7 +40,7 @@ services:
       - key: COHERE_RERANK_MODEL
         value: rerank-v3.5
       - key: PREFETCH_TOP_K
-        value: "20"
+        value: "12"
       - key: RERANK_TOP_N
         value: "5"
       - key: RERANK_SCORE_THRESHOLD
@@ -50,6 +52,6 @@ services:
       - key: CORS_ORIGIN_REGEX
         value: https://.*\.(streamlit\.app|github\.io)
       - key: MAX_RETRIES
-        value: "4"
+        value: "2"
       - key: RETRY_BASE_DELAY_SECONDS
-        value: "1.5"
+        value: "0.8"
