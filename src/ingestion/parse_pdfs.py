@@ -12,10 +12,12 @@ import re
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
-
-import pymupdf
+from typing import TYPE_CHECKING
 
 from src.config import PROJECT_ROOT
+
+if TYPE_CHECKING:
+    import pymupdf
 
 RAW_PDF_DIR = PROJECT_ROOT / "data" / "raw_pdfs"
 PROCESSED_CHUNKS_PATH = PROJECT_ROOT / "data" / "processed" / "chunks.jsonl"
@@ -61,6 +63,8 @@ def infer_document_metadata(pdf_path: Path) -> tuple[str, str, int]:
         fiscal_year = int(year_match.group(1))
     else:
         # Fallback: inspect first page text for a 4-digit year
+        import pymupdf
+
         with pymupdf.open(pdf_path) as doc:
             first_text = doc[0].get_text("text") if len(doc) > 0 else ""
         fallback = _YEAR_RE.search(first_text)
@@ -96,6 +100,8 @@ def _format_table_markdown(table_rows: list[list[str | None]]) -> str:
 
 def _extract_page_text_with_tables(page: pymupdf.Page) -> str:
     """Extract clean page prose while rendering detected tables as Markdown."""
+    import pymupdf
+
     table_bboxes: list[pymupdf.Rect] = []
     rendered_tables: list[tuple[float, str]] = []
 
@@ -236,6 +242,8 @@ def parse_pdf_file(
     dataset_id: str = "default",
 ) -> list[DocumentChunk]:
     """Parse a single PDF file on disk into page-anchored DocumentChunk records."""
+    import pymupdf
+
     company, ticker, fiscal_year = infer_document_metadata(pdf_path)
     with pymupdf.open(pdf_path) as doc:
         return _parse_pymupdf_doc(
@@ -260,6 +268,8 @@ def parse_pdf_bytes(
     max_pages: int | None = None,
 ) -> tuple[list[DocumentChunk], int]:
     """Parse an uploaded PDF byte payload in memory; return `(chunks, page_count)`."""
+    import pymupdf
+
     safe_name = Path(filename).name
     stem = Path(safe_name).stem
     year_match = _YEAR_RE.search(stem)

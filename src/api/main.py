@@ -173,6 +173,14 @@ def create_app() -> FastAPI:
             return FileResponse(index_path, media_type="text/html")
         return {"service": settings.app_name, "docs": "/docs", "health": "/health"}
 
+    @app.get("/architecture", include_in_schema=False)
+    @app.get("/architecture.html", include_in_schema=False)
+    async def serve_architecture():
+        arch_path = PROJECT_ROOT / "architecture.html"
+        if arch_path.exists():
+            return FileResponse(arch_path, media_type="text/html")
+        raise HTTPException(status_code=404, detail="Architecture page not found.")
+
     @app.get("/health", response_model=HealthResponse, tags=["System"])
     async def health_check(request: Request) -> HealthResponse:
         cfg: Settings = request.app.state.settings

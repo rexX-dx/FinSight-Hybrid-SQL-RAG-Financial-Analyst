@@ -424,11 +424,15 @@
     }
 
     /* SECTION 3: INTERACTIVE ANALYST + SHOWCASE + STATS */
+    .showcase .section-head {
+      margin-bottom: clamp(32px, 4vw, 52px)
+    }
+
     .showcase-grid {
       display: grid;
       grid-template-columns: 1fr 1.08fr;
-      gap: clamp(36px, 6vw, 64px);
-      align-items: start
+      gap: clamp(24px, 3.5vw, 40px);
+      align-items: stretch
     }
 
     .showcase-copy p {
@@ -440,12 +444,17 @@
 
     /* Interactive Input Panel */
     .analyst-form {
-      margin-top: 24px;
-      padding: 20px;
-      border-radius: var(--radius);
-      background: var(--glass);
-      border: 1px solid var(--line-strong);
-      backdrop-filter: blur(16px);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      margin-top: 0;
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      background: rgba(6, 10, 24, .60);
+      border: 1px solid rgba(150, 175, 230, .24);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      backdrop-filter: blur(22px) saturate(135%);
       box-shadow: var(--shadow);
     }
 
@@ -481,7 +490,8 @@
       font-family: inherit;
       font-size: 12px;
       padding: 5px 12px;
-      width: 205px;
+      width: min(205px, 100%);
+      max-width: 100%;
       outline: none;
       transition: border-color .2s ease, color .2s ease;
     }
@@ -667,7 +677,8 @@
     }
 
     .form-actions {
-      margin-top: 16px;
+      margin-top: auto;
+      padding-top: 16px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -684,12 +695,17 @@
     /* Output Dashboard */
     .dashboard {
       position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
       padding: 24px;
       border-radius: var(--radius-lg);
-      background: var(--glass-2);
-      border: 1px solid var(--line-strong);
+      background: rgba(6, 10, 24, .60);
+      border: 1px solid rgba(150, 175, 230, .24);
       box-shadow: var(--shadow);
-      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      backdrop-filter: blur(22px) saturate(135%);
     }
 
     .dashboard::after {
@@ -815,10 +831,51 @@
     }
 
     /* Dynamic Output View inside .dashboard */
+    .idle-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .idle-pane .dash-bars {
+      flex: 1;
+      min-height: 150px;
+    }
+
+    .idle-pane .dash-rows {
+      margin-top: 0;
+    }
+
     .output-pane {
       display: none;
       flex-direction: column;
-      gap: 14px
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(150, 175, 230, .32) transparent;
+    }
+
+    .output-pane::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .output-pane::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .output-pane::-webkit-scrollbar-thumb {
+      background: rgba(150, 175, 230, .28);
+      border-radius: 999px;
+    }
+
+    .output-pane::-webkit-scrollbar-thumb:hover {
+      background: rgba(93, 240, 168, .48);
     }
 
     .output-pane.active {
@@ -872,15 +929,14 @@
     }
 
     .answer-box {
+      flex: none;
       padding: 16px 18px;
       border-radius: 14px;
-      background: rgba(4, 6, 15, .55);
+      background: rgba(4, 6, 15, .48);
       border: 1px solid var(--line);
       font-size: 14.5px;
       line-height: 1.68;
       color: var(--ink);
-      max-height: 340px;
-      overflow-y: auto;
     }
 
     .answer-box h3,
@@ -1103,6 +1159,15 @@
 
       .showcase-grid {
         grid-template-columns: 1fr
+      }
+
+      .analyst-form,
+      .dashboard {
+        height: auto
+      }
+
+      .output-pane {
+        max-height: 560px
       }
 
       .showcase-copy {
@@ -1337,17 +1402,18 @@
 
     <!-- SECTION 3 · INTERACTIVE INPUT & OUTPUT SHOWCASE + STATS -->
     <section class="section showcase" id="solutions">
+      <div class="section-head">
+        <span class="eyebrow" data-reveal>Interactive Analyst</span>
+        <h2 data-reveal style="--rd:90ms">Ask a question, inspect every signal</h2>
+        <p data-reveal style="--rd:180ms">
+          Submit any financial query across Apple, Microsoft, or NVIDIA. Inspect the live route,
+          generated SQL, page-level 10-K citations, and latency telemetry in real time.
+        </p>
+      </div>
+
       <div class="showcase-grid">
         <!-- LEFT: INPUT CONSOLE -->
-        <div class="showcase-copy">
-          <span class="eyebrow" data-reveal>Interactive Analyst</span>
-          <h2 data-reveal style="--rd:90ms">Ask a question, inspect every signal</h2>
-          <p data-reveal style="--rd:180ms">
-            Submit any financial query across Apple, Microsoft, or NVIDIA. Inspect the live route,
-            generated SQL, page-level 10-K citations, and latency telemetry in real time.
-          </p>
-
-          <form class="analyst-form" id="analystForm" data-reveal style="--rd:240ms">
+        <form class="analyst-form" id="analystForm" data-reveal style="--rd:120ms">
             <div class="mode-switch" role="tablist" aria-label="Dataset Mode">
               <button type="button" class="mode-btn active" id="modeDefaultBtn">Default Dataset (AAPL · MSFT ·
                 NVDA)</button>
@@ -1406,17 +1472,10 @@
               </button>
               <button type="button" class="btn btn-outline" id="sampleBtn">Preview Sample Output</button>
             </div>
-
-            <p class="wakeup-note">
-              Free-tier Render backend sleeps when idle — the first live request may take ~60s to wake.
-              Run <code>uvicorn src.api.main:app --port 8000</code> locally or point the URL field to your Render
-              deployment.
-            </p>
-          </form>
-        </div>
+        </form>
 
         <!-- RIGHT: OUTPUT DASHBOARD -->
-        <div class="dashboard" data-reveal style="--rd:160ms">
+        <div class="dashboard" id="outputDashboard" data-reveal style="--rd:180ms">
           <div class="dash-top">
             <span class="dash-title" id="dashHeaderTitle">FinSight Output Console</span>
             <span class="dash-live" id="statusBadge">
@@ -1461,7 +1520,7 @@
           </div>
 
           <!-- Live or Sample Query Output -->
-          <div class="output-pane" id="outputPane">
+          <div class="output-pane" id="outputPane" data-lenis-prevent>
             <div class="out-badges" id="outBadges"></div>
             <div class="answer-box" id="outAnswer"></div>
             <div id="outSqlWrap" style="display:none">
@@ -1500,18 +1559,20 @@
         <span class="eyebrow" data-reveal style="--rd:60ms">Ready when you are</span>
         <h2 data-reveal style="--rd:140ms">Put your financial research on a new trajectory</h2>
         <p data-reveal style="--rd:220ms">
-          Zero-cost Render + Weaviate + Streamlit deployment. Strict SQLite read-only safety and
+          Zero-cost Render + Weaviate + GitHub Pages deployment. Strict SQLite read-only safety and
           page-cited synthesis built for production scrutiny.
         </p>
         <div class="hero-actions" data-reveal style="--rd:300ms">
-          <a href="#solutions" class="btn btn-primary">
-            <span>Run a Live Query</span>
+          <a href="./architecture.html" class="btn btn-primary">
+            <span>Explore Architecture</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
           </a>
+          <a href="https://github.com/rexX-dx/FinSight-Hybrid-SQL-RAG-Financial-Analyst" target="_blank"
+            rel="noopener noreferrer" class="btn btn-outline">View on GitHub</a>
           <a href="#top" class="btn btn-outline">Back to Orbit</a>
         </div>
       </div>
@@ -1528,9 +1589,9 @@
           <div>
             <h4>Architecture</h4>
             <ul>
-              <li><a href="#features">Query Router</a></li>
-              <li><a href="#solutions">SQLite + Weaviate</a></li>
-              <li><a href="#stats">Eval Benchmarks</a></li>
+              <li><a href="./architecture.html#system-diagram">System Diagram</a></li>
+              <li><a href="./architecture.html#components">SQLite + Weaviate</a></li>
+              <li><a href="./architecture.html#benchmarks">Eval Benchmarks</a></li>
             </ul>
           </div>
           <div>
@@ -1595,6 +1656,7 @@
 
     // --- Interactive FinSight Input & Output (Default + Custom Upload Modes) ---
     const form = document.getElementById('analystForm');
+    const outputDashboard = document.getElementById('outputDashboard');
     const backendInput = document.getElementById('backendUrl');
     const questionInput = document.getElementById('questionInput');
     const presetsBar = document.getElementById('presetsBar');
@@ -1626,6 +1688,22 @@
     const outSqlCode = document.getElementById('outSqlCode');
     const outTableWrap = document.getElementById('outTableWrap');
     const outCitations = document.getElementById('outCitations');
+
+    // Keep Output Dashboard strictly matched to Query Box height on desktop
+    function syncPanelHeight() {
+      if (!form || !outputDashboard) return;
+      if (window.innerWidth > 980) {
+        const h = form.getBoundingClientRect().height;
+        if (h > 0) outputDashboard.style.height = `${Math.round(h)}px`;
+      } else {
+        outputDashboard.style.height = '';
+      }
+    }
+    if (window.ResizeObserver && form) {
+      new ResizeObserver(syncPanelHeight).observe(form);
+    }
+    window.addEventListener('resize', syncPanelHeight);
+    syncPanelHeight();
 
     let datasetMode = 'default';
     let customSession = null;
@@ -2019,6 +2097,11 @@
       analyzeLabel.textContent = 'Analyzing...';
       setStatus('Querying API...', true);
 
+      const wakeTimer = setTimeout(() => {
+        analyzeLabel.textContent = 'Waking server...';
+        setStatus('Waking backend (30–60s)...', true);
+      }, 6000);
+
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 180000);
@@ -2033,6 +2116,7 @@
           signal: ctrl.signal,
         });
         clearTimeout(timer);
+        clearTimeout(wakeTimer);
 
         if (res.status === 410) {
           customSession = null;
@@ -2088,6 +2172,7 @@
           isTimeout ? 'Timeout Diagnostic' : 'Connection Diagnostic'
         );
       } finally {
+        clearTimeout(wakeTimer);
         analyzeBtn.disabled = false;
         analyzeLabel.textContent = 'Run Analysis';
       }

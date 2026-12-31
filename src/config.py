@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     # FastAPI & Retry settings
     api_host: str = "0.0.0.0"
     api_port: int = Field(default=8000, ge=1, le=65535)
-    cors_origins: str = "http://localhost:8501,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500,null"
-    cors_origin_regex: str = r"https://.*\.streamlit\.app"
+    cors_origins: str = "https://rexx-dx.github.io,http://localhost:8501,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500,http://localhost:8000,null"
+    cors_origin_regex: str = r"https://.*\.(streamlit\.app|github\.io)"
     max_retries: int = Field(default=4, ge=0, le=10)
     retry_base_delay_seconds: float = Field(default=1.5, gt=0.0, le=30.0)
 

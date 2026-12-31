@@ -12,9 +12,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Copy backend source, single-file WebGL frontend, and read-only SQLite database
+# Copy backend source, single-file WebGL frontend, architecture page, and read-only SQLite database
 COPY src/ ./src/
 COPY index.html ./index.html
+COPY architecture.html ./architecture.html
 COPY data/financials.db ./data/financials.db
 
 # Run as non-root user

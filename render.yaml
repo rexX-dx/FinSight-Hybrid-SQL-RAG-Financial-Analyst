@@ -46,9 +46,9 @@ services:
       - key: SQLITE_DB_PATH
         value: data/financials.db
       - key: CORS_ORIGINS
-        value: http://localhost:8501
+        value: https://rexx-dx.github.io,http://localhost:8501,http://localhost:3000,http://localhost:8000
       - key: CORS_ORIGIN_REGEX
-        value: https://.*\.streamlit\.app
+        value: https://.*\.(streamlit\.app|github\.io)
       - key: MAX_RETRIES
         value: "4"
       - key: RETRY_BASE_DELAY_SECONDS
