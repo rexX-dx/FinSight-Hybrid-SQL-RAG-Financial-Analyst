@@ -328,6 +328,8 @@ def create_app() -> FastAPI:
                         raw_bytes,
                         fname,
                         session_id,
+                        chunk_size=2400,
+                        chunk_overlap=220,
                         max_pages=remaining_pages,
                     )
                     remaining_pages -= page_count
@@ -341,6 +343,9 @@ def create_app() -> FastAPI:
                         settings=cfg,
                         genai_client=pipeline.genai_client,
                         weaviate_client=pipeline.retriever._get_client(),
+                        check_exists=False,
+                        batch_size=50,
+                        batch_delay=0.2,
                     )
 
             has_sql = len(tables_summary) > 0
@@ -368,10 +373,19 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             await run_in_threadpool(delete_session_files, session_id, cfg)
-            logger.exception("upload_failed", extra={"structured": {"session_id": session_id, "error": str(exc)}})
+            err_msg = str(exc)
+            logger.exception("upload_failed", extra={"structured": {"session_id": session_id, "error": err_msg}})
+            if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg.upper() or "quota" in err_msg.lower():
+                raise HTTPException(
+                    status_code=429,
+                    detail=(
+                        "Gemini free-tier embedding limit reached (100 chunks/min). "
+                        "Wait ~30–60s and retry, or upload a shorter PDF (earnings release / shareholder letter, 10–30 pages)."
+                    ),
+                ) from exc
             raise HTTPException(
                 status_code=500,
-                detail=f"Failed to process uploaded files: {exc}",
+                detail=f"Failed to process uploaded files: {err_msg}",
             ) from exc
 
         logger.info(

@@ -10,6 +10,8 @@ Run locally after `parse_pdfs.py` (never executed on the Render runtime server).
 from __future__ import annotations
 
 import argparse
+import logging
+import re
 import time
 from collections.abc import Iterator
 from typing import TypeVar
@@ -24,8 +26,11 @@ from weaviate.classes.query import Filter
 
 from src.config import Settings, get_settings
 from src.ingestion.parse_pdfs import DocumentChunk, load_chunks
-from src.retry import call_with_retry
+from src.retry import call_with_retry, is_daily_quota_exhausted, is_transient_api_error
 
+logger = logging.getLogger(__name__)
+_RETRY_IN_RE = re.compile(r"retry\s+in\s+([0-9]+(?:\.[0-9]+)?)s", re.IGNORECASE)
+_COLLECTION_VERIFIED: set[str] = set()
 T = TypeVar("T")
 
 
@@ -49,10 +54,14 @@ def ensure_collection(
     recreate: bool = False,
 ) -> weaviate.collections.Collection:
     """Create the Weaviate collection for self-provided vectors + native BM25."""
+    if not recreate and collection_name in _COLLECTION_VERIFIED:
+        return client.collections.get(collection_name)
+
     exists = client.collections.exists(collection_name)
     if exists and recreate:
         print(f"Deleting existing Weaviate collection '{collection_name}'...")
         client.collections.delete(collection_name)
+        _COLLECTION_VERIFIED.discard(collection_name)
         exists = False
 
     if not exists:
@@ -92,17 +101,21 @@ def ensure_collection(
         ]
 
         if hasattr(Configure, "Vectors") and hasattr(Configure.Vectors, "self_provided"):
-            return client.collections.create(
+            created = client.collections.create(
                 name=collection_name,
                 vector_config=Configure.Vectors.self_provided(),
                 properties=properties,
             )
+            _COLLECTION_VERIFIED.add(collection_name)
+            return created
 
-        return client.collections.create(
+        created = client.collections.create(
             name=collection_name,
             vectorizer_config=Configure.Vectorizer.none(),
             properties=properties,
         )
+        _COLLECTION_VERIFIED.add(collection_name)
+        return created
 
     collection = client.collections.get(collection_name)
     existing_props = {p.name for p in collection.config.get().properties}
@@ -114,40 +127,66 @@ def ensure_collection(
                 tokenization=Tokenization.FIELD,
             )
         )
+    _COLLECTION_VERIFIED.add(collection_name)
     return collection
+
+
+def _parse_retry_delay_seconds(exc: BaseException, fallback: float) -> float:
+    """Extract server-suggested retry delay from Gemini 429 error text when present."""
+    match = _RETRY_IN_RE.search(str(exc))
+    if match:
+        return min(max(float(match.group(1)) + 1.0, 1.0), 65.0)
+    return min(fallback, 30.0)
 
 
 def embed_batch(
     genai_client: genai.Client,
     texts: list[str],
     settings: Settings,
+    *,
+    max_rpm_waits: int = 3,
 ) -> list[list[float]]:
-    """Generate dense document embeddings via google-genai with 429 retry logic."""
+    """Generate dense document embeddings, honoring Gemini 429 retry-after hints."""
     # Wrap each text as a separate Content so `gemini-embedding-2` does not
     # collapse a list[str] into a single multi-part Content via `t_contents`.
     contents = [
         types.Content(parts=[types.Part.from_text(text=t)]) for t in texts
     ]
 
-    def _call() -> list[list[float]]:
-        response = genai_client.models.embed_content(
-            model=settings.gemini_embedding_model,
-            contents=contents,
-            config=types.EmbedContentConfig(
-                task_type="RETRIEVAL_DOCUMENT",
-                output_dimensionality=settings.embedding_dimensions,
-            ),
-        )
-        if not response.embeddings:
-            raise RuntimeError("Gemini embed_content returned empty embeddings.")
-        vectors = [list(emb.values) for emb in response.embeddings]
-        if len(vectors) != len(texts):
-            raise RuntimeError(
-                f"Expected {len(texts)} embeddings, received {len(vectors)}."
+    for attempt in range(max_rpm_waits + 1):
+        try:
+            response = genai_client.models.embed_content(
+                model=settings.gemini_embedding_model,
+                contents=contents,
+                config=types.EmbedContentConfig(
+                    task_type="RETRIEVAL_DOCUMENT",
+                    output_dimensionality=settings.embedding_dimensions,
+                ),
             )
-        return vectors
-
-    return call_with_retry(_call, operation="gemini_embed_batch")
+            if not response.embeddings:
+                raise RuntimeError("Gemini embed_content returned empty embeddings.")
+            vectors = [list(emb.values) for emb in response.embeddings]
+            if len(vectors) != len(texts):
+                raise RuntimeError(
+                    f"Expected {len(texts)} embeddings, received {len(vectors)}."
+                )
+            return vectors
+        except Exception as exc:
+            if (
+                attempt >= max_rpm_waits
+                or is_daily_quota_exhausted(exc)
+                or not is_transient_api_error(exc)
+            ):
+                raise
+            wait_s = _parse_retry_delay_seconds(exc, fallback=12.0 * (attempt + 1))
+            logger.warning(
+                "gemini_embed_batch hit transient/429 error (attempt %d/%d); waiting %.1fs.",
+                attempt + 1,
+                max_rpm_waits,
+                wait_s,
+            )
+            time.sleep(wait_s)
+    raise RuntimeError("Unreachable retry loop exit in embed_batch.")
 
 
 def build_data_objects(
@@ -179,8 +218,17 @@ def build_data_objects(
 def _upsert_batch(
     collection: weaviate.collections.Collection,
     objects: list[DataObject],
+    *,
+    check_exists: bool = True,
 ) -> None:
-    """Insert new objects or replace existing ones by deterministic UUID."""
+    """Insert new objects directly (fast path) or replace existing ones by UUID."""
+    if not check_exists:
+        result = collection.data.insert_many(objects)
+        if result.has_errors:
+            first_err = next(iter(result.errors.values()))
+            raise RuntimeError(f"Weaviate batch insert error: {first_err}")
+        return
+
     to_insert: list[DataObject] = []
     for obj in objects:
         if obj.uuid is not None and collection.data.exists(obj.uuid):
@@ -206,8 +254,9 @@ def index_chunk_list(
     genai_client: genai.Client | None = None,
     weaviate_client: weaviate.WeaviateClient | None = None,
     recreate: bool = False,
-    batch_size: int = 20,
-    batch_delay: float = 0.5,
+    check_exists: bool = True,
+    batch_size: int = 50,
+    batch_delay: float = 0.25,
     verbose: bool = False,
 ) -> int:
     """Embed and upsert a list of DocumentChunks into the single Weaviate collection."""
@@ -230,7 +279,9 @@ def index_chunk_list(
             dense_vectors = embed_batch(g_client, [c.text for c in batch], cfg)
             objects = build_data_objects(batch, dense_vectors)
             call_with_retry(
-                lambda objs=objects: _upsert_batch(collection, objs),
+                lambda objs=objects: _upsert_batch(
+                    collection, objs, check_exists=check_exists
+                ),
                 operation="weaviate_upsert",
             )
             total_upserted += len(objects)
