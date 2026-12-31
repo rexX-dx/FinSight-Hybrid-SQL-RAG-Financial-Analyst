@@ -217,6 +217,7 @@ def create_app() -> FastAPI:
     )
 
     @app.get("/", include_in_schema=False)
+    @app.get("/index.html", include_in_schema=False)
     async def serve_frontend():
         index_path = PROJECT_ROOT / "index.html"
         if index_path.exists():
